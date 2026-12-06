@@ -802,8 +802,31 @@
     const LETTERS = ['A', 'B', 'C', 'D'];
     const TF_LETTERS = ['a', 'b', 'c', 'd'];
 
+    // Hàm bốc ngẫu nhiên k phần tử
+    function pickRandom(arr, k) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, k);
+    }
+
     // Danh sách các đề thi hiển thị trên trang chủ (kiểu dethitracnghiem.vn)
     const EXAMS = [
+      {
+        id: 'quick-mix',
+        type: 'mixed',
+        title: '⚡ Đề Luyện Nhanh (12 Câu Trắc Nghiệm + 2 Câu Đúng/Sai)',
+        desc: 'Đề nhẹ nhàng 15 phút: bốc ngẫu nhiên 12 câu Phần I + 2 câu Đúng/Sai lý thuyết Phần II. Mỗi lần làm lại là một đề mới!',
+        tags: [{ text: 'Khuyên dùng', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-pink' }],
+        timeHint: '15 phút',
+        getQuestions: () => {
+          const mcqs = pickRandom(window.QUIZ_DATA, 12).map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }));
+          const tfs = pickRandom(window.QUIZ_TF_DATA, 2).map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }));
+          return [...mcqs, ...tfs];
+        }
+      },
       {
         id: 'mcq-all',
         type: 'mcq',
@@ -811,7 +834,7 @@
         desc: 'Toàn bộ câu hỏi Phần I từ trang 9 đến 15 gồm 57 câu Nhận biết & 23 câu Thông hiểu, đầy đủ hình công thức cấu tạo.',
         tags: [{ text: 'Phần I', cls: 'tag-blue' }, { text: '80 câu', cls: 'tag-green' }],
         timeHint: '45 phút',
-        getQuestions: () => [...window.QUIZ_DATA]
+        getQuestions: () => window.QUIZ_DATA.map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       },
       {
         id: 'tf-theory',
@@ -820,7 +843,7 @@
         desc: 'Trọn bộ 18 câu Đúng/Sai thuần lý thuyết (không tính toán) gồm 13 câu Thông hiểu & 5 câu Vận dụng, kèm giải thích chi tiết từng ý.',
         tags: [{ text: 'Phần II • Đúng/Sai', cls: 'tag-pink' }, { text: 'Chỉ lý thuyết', cls: 'tag-amber' }],
         timeHint: '25 phút',
-        getQuestions: () => [...window.QUIZ_TF_DATA]
+        getQuestions: () => window.QUIZ_TF_DATA.map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }))
       },
       {
         id: 'mcq-nb',
@@ -829,7 +852,7 @@
         desc: 'Ôn tập nhanh toàn bộ khái niệm, phân loại nguồn gốc, cấu trúc mạch, kí hiệu nhựa (HDPE, PP, PS, PVC, PET, LDPE).',
         tags: [{ text: 'Phần I', cls: 'tag-blue' }, { text: 'Nhận biết', cls: 'tag-green' }],
         timeHint: '25 phút',
-        getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'nhan-biet')
+        getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'nhan-biet').map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       },
       {
         id: 'mcq-th',
@@ -838,7 +861,7 @@
         desc: 'Luyện chắc các câu hỏi suy luận monomer, cấu tạo đoạn mạch, phản ứng cắt/tăng/giữ nguyên mạch polymer.',
         tags: [{ text: 'Phần I', cls: 'tag-blue' }, { text: 'Thông hiểu', cls: 'tag-pink' }],
         timeHint: '20 phút',
-        getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'thong-hieu')
+        getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       }
     ];
 
@@ -914,15 +937,17 @@
       state.answers = {};
       state.flags = {};
 
-      // Restore saved progress for this exam
-      try {
-        const saved = JSON.parse(localStorage.getItem(`polymer_prog_${exam.id}`) || 'null');
-        if (saved && saved.answers) {
-          state.answers = saved.answers;
-          state.flags = saved.flags || {};
-          state.seconds = saved.seconds || 0;
-        }
-      } catch {}
+      // Restore saved progress for this exam (skip restore for quick-mix so each start is a fresh random 12+2 set)
+      if (exam.id !== 'quick-mix') {
+        try {
+          const saved = JSON.parse(localStorage.getItem(`polymer_prog_${exam.id}`) || 'null');
+          if (saved && saved.answers) {
+            state.answers = saved.answers;
+            state.flags = saved.flags || {};
+            state.seconds = saved.seconds || 0;
+          }
+        } catch {}
+      }
 
       document.getElementById('activeExamTitle').textContent = exam.title;
       document.getElementById('resultBanner').classList.remove('show');
@@ -974,20 +999,25 @@
       const q = state.questions[state.currentIdx];
       if (!q) return;
 
-      const isFlagged = !!state.flags[q.id];
+      const keyId = q.uid || q.id;
+      const qType = q.qType || state.exam.type;
+      const isFlagged = !!state.flags[keyId];
       const levelMap = {
         'nhan-biet': `<span class="badge badge-nb">Nhận biết</span>`,
         'thong-hieu': `<span class="badge badge-th">Thông hiểu</span>`,
         'van-dung': `<span class="badge badge-vd">Vận dụng</span>`
       };
+      const partBadge = qType === 'tf'
+        ? `<span class="badge badge-vd">Đúng / Sai</span>`
+        : `<span class="badge badge-num" style="opacity:0.85;">4 lựa chọn</span>`;
       const imgHtml = q.image
         ? `<div class="q-img-wrap"><img src="${q.image}" alt="Hình minh họa" loading="lazy"></div>`
         : '';
 
       let bodyHtml = '';
 
-      if (state.exam.type === 'mcq') {
-        const chosen = state.answers[q.id];
+      if (qType === 'mcq') {
+        const chosen = state.answers[keyId];
         const reveal = state.submitted || (state.mode === 'practice' && chosen !== undefined);
 
         const optionsHtml = q.options.map((opt, idx) => {
@@ -1021,7 +1051,7 @@
         bodyHtml = `<div class="options">${optionsHtml}</div>${explainHtml}`;
       } else {
         // TRUE / FALSE (4 statements per question)
-        const ansObj = state.answers[q.id] || {};
+        const ansObj = state.answers[keyId] || {};
         bodyHtml = `<div class="tf-list">` + q.items.map((item, idx) => {
           const val = ansObj[idx]; // true | false | undefined
           const reveal = state.submitted || (state.mode === 'practice' && val !== undefined);
@@ -1065,6 +1095,7 @@
         <div class="q-header">
           <div class="q-badges">
             <span class="badge badge-num">Câu ${state.currentIdx + 1} / ${state.questions.length}</span>
+            ${partBadge}
             ${levelMap[q.level] || ''}
           </div>
           <button class="btn btn-flag ${isFlagged ? 'flagged' : ''}" id="btnFlag">
@@ -1076,7 +1107,7 @@
         ${bodyHtml}
         <div class="q-footer">
           <button class="btn" id="btnPrev" ${state.currentIdx === 0 ? 'disabled' : ''}>← Câu trước</button>
-          <span class="kbd-hint">${state.exam.type === 'mcq' ? 'Phím tắt: A-D chọn • ←/→ chuyển câu' : 'Phím tắt: ←/→ chuyển câu'}</span>
+          <span class="kbd-hint">${qType === 'mcq' ? 'Phím tắt: A-D chọn • ←/→ chuyển câu' : 'Phím tắt: ←/→ chuyển câu'}</span>
           <button class="btn btn-primary" id="btnNext" ${state.currentIdx === state.questions.length - 1 ? 'disabled' : ''}>Câu tiếp →</button>
         </div>
       `;
@@ -1085,8 +1116,8 @@
       card.querySelectorAll('.opt').forEach(b => {
         b.addEventListener('click', () => {
           if (state.submitted) return;
-          if (state.mode === 'practice' && state.answers[q.id] !== undefined) return;
-          state.answers[q.id] = Number(b.dataset.opt);
+          if (state.mode === 'practice' && state.answers[keyId] !== undefined) return;
+          state.answers[keyId] = Number(b.dataset.opt);
           saveProgress();
           renderQuiz();
         });
@@ -1097,16 +1128,16 @@
           if (state.submitted) return;
           const idx = Number(b.dataset.tf);
           const val = b.dataset.val === 'true';
-          if (!state.answers[q.id]) state.answers[q.id] = {};
-          if (state.mode === 'practice' && state.answers[q.id][idx] !== undefined) return;
-          state.answers[q.id][idx] = val;
+          if (!state.answers[keyId]) state.answers[keyId] = {};
+          if (state.mode === 'practice' && state.answers[keyId][idx] !== undefined) return;
+          state.answers[keyId][idx] = val;
           saveProgress();
           renderQuiz();
         });
       });
 
       document.getElementById('btnFlag').addEventListener('click', () => {
-        state.flags[q.id] = !state.flags[q.id];
+        state.flags[keyId] = !state.flags[keyId];
         saveProgress();
         renderQuiz();
       });
@@ -1127,11 +1158,13 @@
       let correctCount = 0;
 
       grid.innerHTML = state.questions.map((q, idx) => {
+        const keyId = q.uid || q.id;
+        const qType = q.qType || state.exam.type;
         let cls = 'p-item';
         if (idx === state.currentIdx) cls += ' current';
 
-        if (state.exam.type === 'mcq') {
-          const c = state.answers[q.id];
+        if (qType === 'mcq') {
+          const c = state.answers[keyId];
           const has = c !== undefined;
           if (has) doneCount++;
           if (has && c === q.answer) correctCount++;
@@ -1139,7 +1172,7 @@
           if (reveal && has) cls += (c === q.answer ? ' ok' : ' err');
           else if (has) cls += ' answered';
         } else {
-          const obj = state.answers[q.id] || {};
+          const obj = state.answers[keyId] || {};
           const keys = Object.keys(obj);
           const all4 = keys.length === 4;
           if (all4) doneCount++;
@@ -1150,7 +1183,7 @@
           else if (keys.length > 0) cls += ' answered';
         }
 
-        if (state.flags[q.id]) cls += ' flagged';
+        if (state.flags[keyId]) cls += ' flagged';
         return `<button class="${cls}" data-idx="${idx}">${idx + 1}</button>`;
       }).join('');
 
@@ -1165,42 +1198,63 @@
 
       const showLive = state.mode === 'practice' || state.submitted;
       document.getElementById('scoreLive').textContent = showLive
-        ? (state.exam.type === 'mcq' ? `Đúng: ${correctCount}/${doneCount}` : `Đúng trọn 4 ý: ${correctCount}/${doneCount}`)
+        ? `Đúng trọn vẹn: ${correctCount}/${doneCount}`
         : 'Chế độ thi thử';
     }
 
     function submitQuiz() {
       state.submitted = true;
       let score = 0, correct = 0, wrong = 0;
+      const tfTable = [0, 0.1, 0.25, 0.5, 1.0];
 
       if (state.exam.type === 'mcq') {
         state.questions.forEach(q => {
-          if (state.answers[q.id] === q.answer) correct++;
+          const keyId = q.uid || q.id;
+          if (state.answers[keyId] === q.answer) correct++;
           else wrong++;
         });
         score = ((correct / (state.questions.length || 1)) * 10).toFixed(2);
         document.getElementById('statCorrectLbl').textContent = 'Câu đúng';
         document.getElementById('statWrongLbl').textContent = 'Câu sai';
-      } else {
-        // Chấm điểm chuẩn Bộ GD: 1 ý=0.1, 2 ý=0.25, 3 ý=0.5, 4 ý=1.0 -> quy đổi thang 10
-        const table = [0, 0.1, 0.25, 0.5, 1.0];
+      } else if (state.exam.type === 'tf') {
         let rawPoints = 0;
-        let totalCorrectItems = 0;
-        let totalWrongItems = 0;
+        let totalCorrectItems = 0, totalWrongItems = 0;
         state.questions.forEach(q => {
-          const obj = state.answers[q.id] || {};
+          const obj = state.answers[q.uid || q.id] || {};
           let r = 0;
           q.items.forEach((it, i) => {
             if (obj[i] === it.answer) { r++; totalCorrectItems++; }
             else totalWrongItems++;
           });
-          rawPoints += table[r];
+          rawPoints += tfTable[r];
         });
         score = ((rawPoints / (state.questions.length || 1)) * 10).toFixed(2);
         correct = totalCorrectItems;
         wrong = totalWrongItems;
         document.getElementById('statCorrectLbl').textContent = 'Ý đúng';
         document.getElementById('statWrongLbl').textContent = 'Ý sai';
+      } else {
+        // Mixed (12 MCQ * 0.5đ = 6đ + 2 TF * 2.0đ = 4đ => 10đ)
+        let mcqPts = 0, tfPts = 0, mcqMax = 0, tfMax = 0;
+        state.questions.forEach(q => {
+          const keyId = q.uid || q.id;
+          if ((q.qType || 'mcq') === 'mcq') {
+            mcqMax += 0.5;
+            if (state.answers[keyId] === q.answer) { mcqPts += 0.5; correct++; }
+            else wrong++;
+          } else {
+            tfMax += 2.0;
+            const obj = state.answers[keyId] || {};
+            let r = 0;
+            q.items.forEach((it, i) => { if (obj[i] === it.answer) r++; });
+            tfPts += tfTable[r] * 2.0;
+            if (r === 4) correct++; else wrong++;
+          }
+        });
+        const totalMax = (mcqMax + tfMax) || 1;
+        score = (((mcqPts + tfPts) / totalMax) * 10).toFixed(2);
+        document.getElementById('statCorrectLbl').textContent = 'Câu đúng trọn';
+        document.getElementById('statWrongLbl').textContent = 'Câu chưa trọn';
       }
 
       setBestScore(state.exam.id, score);
@@ -1271,20 +1325,19 @@
     });
 
     document.getElementById('btnRetryWrong').addEventListener('click', () => {
-      let wrongList = [];
-      if (state.exam.type === 'mcq') {
-        wrongList = state.questions.filter(q => state.answers[q.id] !== q.answer);
-      } else {
-        wrongList = state.questions.filter(q => {
-          const obj = state.answers[q.id] || {};
-          return q.items.some((it, i) => obj[i] !== it.answer);
-        });
-      }
+      const wrongList = state.questions.filter(q => {
+        const keyId = q.uid || q.id;
+        if ((q.qType || state.exam.type) === 'mcq') {
+          return state.answers[keyId] !== q.answer;
+        }
+        const obj = state.answers[keyId] || {};
+        return q.items.some((it, i) => obj[i] !== it.answer);
+      });
       if (!wrongList.length) {
         alert('Tuyệt vời! Không có câu nào sai cả 🎉');
         return;
       }
-      wrongList.forEach(q => delete state.answers[q.id]);
+      wrongList.forEach(q => delete state.answers[q.uid || q.id]);
       state.questions = wrongList;
       state.currentIdx = 0;
       state.submitted = false;
@@ -1313,10 +1366,11 @@
       if (!q) return;
       if (key === 'arrowright') goTo(state.currentIdx + 1);
       else if (key === 'arrowleft') goTo(state.currentIdx - 1);
-      else if (state.exam.type === 'mcq') {
+      else if ((q.qType || state.exam.type) === 'mcq') {
+        const keyId = q.uid || q.id;
         const idx = { a: 0, '1': 0, b: 1, '2': 1, c: 2, '3': 2, d: 3, '4': 3 }[key];
-        if (idx !== undefined && !state.submitted && !(state.mode === 'practice' && state.answers[q.id] !== undefined)) {
-          state.answers[q.id] = idx;
+        if (idx !== undefined && !state.submitted && !(state.mode === 'practice' && state.answers[keyId] !== undefined)) {
+          state.answers[keyId] = idx;
           saveProgress();
           renderQuiz();
         }
