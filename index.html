@@ -702,10 +702,7 @@
 
     <div class="home-grid">
       <div>
-        <div class="section-head">
-          <div class="section-title">Danh sách đề luyện tập & thi thử</div>
-        </div>
-        <div class="exam-list" id="examList"></div>
+        <div id="examList"></div>
       </div>
 
       <aside>
@@ -929,32 +926,47 @@
     }
 
     // ==================== HOME RENDER ====================
-    function renderHome() {
-      const list = document.getElementById('examList');
-      const filtered = EXAMS.filter(e => homeFilter === 'all' || e.lesson === homeFilter);
+    function renderExamCard(exam) {
+      const best = getBestScore(exam.id);
+      const count = exam.getQuestions().length;
+      const tagsHtml = exam.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join('');
+      return `
+        <div class="exam-card">
+          <div>
+            <div class="exam-tags">${tagsHtml}</div>
+            <h3>${exam.title}</h3>
+            <p class="exam-desc">${exam.desc}</p>
+          </div>
+          <div>
+            <div class="exam-meta">
+              <span>📋 ${count} câu hỏi</span>
+              <span>⏱ ${exam.timeHint}</span>
+              <span>✅ Có giải thích</span>
+            </div>
+            <div class="exam-footer" style="margin-top:12px;">
+              <span class="best-score">${best ? `🏆 Cao nhất: ${best}/10` : '✨ Chưa làm'}</span>
+              <button class="btn btn-primary" onclick="startExam('${exam.id}')">Làm bài ngay →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
 
-      list.innerHTML = filtered.map(exam => {
-        const best = getBestScore(exam.id);
-        const count = exam.getQuestions().length;
-        const tagsHtml = exam.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join('');
+    function renderHome() {
+      const container = document.getElementById('examList');
+      const groups = [
+        { key: 'b12', title: '📘 Bài 12: Đại Cương Về Polymer' },
+        { key: 'b13', title: '🧪 Bài 13: Vật Liệu Polymer' }
+      ].filter(g => homeFilter === 'all' || homeFilter === g.key);
+
+      container.innerHTML = groups.map((g, idx) => {
+        const items = EXAMS.filter(e => e.lesson === g.key);
         return `
-          <div class="exam-card">
-            <div>
-              <div class="exam-tags">${tagsHtml}</div>
-              <h3>${exam.title}</h3>
-              <p class="exam-desc">${exam.desc}</p>
+          <div style="${idx > 0 ? 'margin-top:28px;' : ''}">
+            <div class="section-head">
+              <div class="section-title">${g.title}</div>
             </div>
-            <div>
-              <div class="exam-meta">
-                <span>📋 ${count} câu hỏi</span>
-                <span>⏱ ${exam.timeHint}</span>
-                <span>✅ Có giải thích</span>
-              </div>
-              <div class="exam-footer" style="margin-top:12px;">
-                <span class="best-score">${best ? `🏆 Cao nhất: ${best}/10` : '✨ Chưa làm'}</span>
-                <button class="btn btn-primary" onclick="startExam('${exam.id}')">Làm bài ngay →</button>
-              </div>
-            </div>
+            <div class="exam-list">${items.map(renderExamCard).join('')}</div>
           </div>
         `;
       }).join('');
