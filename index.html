@@ -666,9 +666,9 @@
       </div>
 
       <div class="nav-links" id="homeNavLinks">
-        <button class="nav-pill active" data-home-filter="all">Tất cả đề</button>
-        <button class="nav-pill" data-home-filter="mcq">Phần I: Nhiều lựa chọn</button>
-        <button class="nav-pill" data-home-filter="tf">Phần II: Đúng / Sai</button>
+        <button class="nav-pill active" data-home-filter="all">Tất cả bài</button>
+        <button class="nav-pill" data-home-filter="b12">Bài 12: Đại cương Polymer</button>
+        <button class="nav-pill" data-home-filter="b13">Bài 13: Vật liệu Polymer</button>
       </div>
 
       <div class="nav-links hidden" id="quizNavActions">
@@ -685,18 +685,18 @@
   <!-- ==================== HOME VIEW ==================== -->
   <div id="homeView" class="container">
     <div class="breadcrumb">
-      <span>Trang chủ</span> › <span>Lớp 12</span> › <span>Hóa học 12</span> › <span class="current">Bài 12: Đại cương về Polymer</span>
+      <span>Trang chủ</span> › <span>Lớp 12</span> › <span>Hóa học 12</span> › <span class="current">Chương 4: Polymer (Bài 12 & Bài 13)</span>
     </div>
 
     <section class="hero">
       <div>
-        <h1>Trắc Nghiệm Hóa Học 12 — Bài 12: Đại Cương Về Polymer</h1>
-        <p>Bộ đề ôn tập bám sát chương trình mới (GDPT 2018), đầy đủ <strong>Phần I: Trắc nghiệm 4 lựa chọn</strong> và <strong>Phần II: Trắc nghiệm Đúng/Sai lý thuyết</strong>. Chọn đề bên dưới để bắt đầu làm bài ngay!</p>
+        <h1>Trắc Nghiệm Hóa Học 12 — Chương 4: Polymer (Bài 12 &amp; Bài 13)</h1>
+        <p>Trọn bộ câu hỏi lý thuyết bám sát chương trình mới (GDPT 2018), đầy đủ <strong>Bài 12: Đại cương về Polymer</strong> và <strong>Bài 13: Vật liệu Polymer</strong> — gồm cả <em>Đề luyện nhanh 12 TN + 2 Đúng/Sai</em> siêu nhẹ nhàng!</p>
       </div>
       <div class="hero-stats">
-        <div class="hero-stat"><b>80</b><span>Câu Phần I</span></div>
-        <div class="hero-stat"><b>18</b><span>Câu Đúng/Sai</span></div>
-        <div class="hero-stat"><b>100%</b><span>Có đáp án</span></div>
+        <div class="hero-stat"><b>180</b><span>Câu Phần I</span></div>
+        <div class="hero-stat"><b>46</b><span>Câu Đúng/Sai</span></div>
+        <div class="hero-stat"><b>100%</b><span>Lý thuyết</span></div>
       </div>
     </section>
 
@@ -798,6 +798,8 @@
 
   <script src="data.js"></script>
   <script src="data-tf.js"></script>
+  <script src="data-b13.js"></script>
+  <script src="data-b13-tf.js"></script>
   <script>
     const LETTERS = ['A', 'B', 'C', 'D'];
     const TF_LETTERS = ['a', 'b', 'c', 'd'];
@@ -814,12 +816,59 @@
 
     // Danh sách các đề thi hiển thị trên trang chủ (kiểu dethitracnghiem.vn)
     const EXAMS = [
+      // ===== BÀI 13: VẬT LIỆU POLYMER =====
+      {
+        id: 'b13-quick-mix',
+        lesson: 'b13',
+        type: 'mixed',
+        title: '⚡ Bài 13 — Đề Luyện Nhanh (12 Câu TN + 2 Câu Đúng/Sai)',
+        desc: 'Đề nhẹ nhàng 15 phút: bốc ngẫu nhiên 12 câu Phần I + 2 câu Đúng/Sai lý thuyết Bài 13 (Chất dẻo, Tơ, Cao su, Composite, Keo dán).',
+        tags: [{ text: 'Bài 13 • Mới', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-pink' }],
+        timeHint: '15 phút',
+        getQuestions: () => {
+          const mcqs = pickRandom(window.QUIZ_B13_DATA, 12).map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }));
+          const tfs = pickRandom(window.QUIZ_B13_TF_DATA, 2).map(q => ({ ...q, qType: 'tf', uid: 'b13t_' + q.id }));
+          return [...mcqs, ...tfs];
+        }
+      },
+      {
+        id: 'b13-tf-theory',
+        lesson: 'b13',
+        type: 'tf',
+        title: 'Bài 13 — Trắc Nghiệm Đúng / Sai Lý Thuyết (28 Câu × 4 Ý)',
+        desc: 'Trọn bộ 28 câu Đúng/Sai thuần lý thuyết (không tính toán) về Chất dẻo, Tơ, Cao su, Composite, Keo dán kèm giải thích chi tiết.',
+        tags: [{ text: 'Bài 13', cls: 'tag-blue' }, { text: 'Phần II • Đúng/Sai', cls: 'tag-pink' }],
+        timeHint: '30 phút',
+        getQuestions: () => window.QUIZ_B13_TF_DATA.map(q => ({ ...q, qType: 'tf', uid: 'b13t_' + q.id }))
+      },
+      {
+        id: 'b13-mcq-all',
+        lesson: 'b13',
+        type: 'mcq',
+        title: 'Bài 13 — Trắc Nghiệm Nhiều Lựa Chọn (Trọn Bộ 100 Câu)',
+        desc: 'Toàn bộ 100 câu lý thuyết Phần I Bài 13: Vật liệu Polymer (75 câu Nhận biết & 25 câu Thông hiểu).',
+        tags: [{ text: 'Bài 13', cls: 'tag-blue' }, { text: '100 câu', cls: 'tag-green' }],
+        timeHint: '45 phút',
+        getQuestions: () => window.QUIZ_B13_DATA.map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }))
+      },
+      {
+        id: 'b13-mcq-th',
+        lesson: 'b13',
+        type: 'mcq',
+        title: 'Bài 13 — Chuyên Đề Thông Hiểu Vật Liệu Polymer (25 Câu)',
+        desc: 'Luyện chắc 25 câu phân loại Thông hiểu về tính chất, ứng dụng và phát biểu đúng/sai của các vật liệu polymer.',
+        tags: [{ text: 'Bài 13', cls: 'tag-blue' }, { text: 'Thông hiểu', cls: 'tag-pink' }],
+        timeHint: '20 phút',
+        getQuestions: () => window.QUIZ_B13_DATA.filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }))
+      },
+      // ===== BÀI 12: ĐẠI CƯƠNG VỀ POLYMER =====
       {
         id: 'quick-mix',
+        lesson: 'b12',
         type: 'mixed',
-        title: '⚡ Đề Luyện Nhanh (12 Câu Trắc Nghiệm + 2 Câu Đúng/Sai)',
-        desc: 'Đề nhẹ nhàng 15 phút: bốc ngẫu nhiên 12 câu Phần I + 2 câu Đúng/Sai lý thuyết Phần II. Mỗi lần làm lại là một đề mới!',
-        tags: [{ text: 'Khuyên dùng', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-pink' }],
+        title: '⚡ Bài 12 — Đề Luyện Nhanh (12 Câu TN + 2 Câu Đúng/Sai)',
+        desc: 'Đề nhẹ nhàng 15 phút: bốc ngẫu nhiên 12 câu Phần I + 2 câu Đúng/Sai lý thuyết Bài 12. Mỗi lần làm lại là một đề mới!',
+        tags: [{ text: 'Bài 12', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-pink' }],
         timeHint: '15 phút',
         getQuestions: () => {
           const mcqs = pickRandom(window.QUIZ_DATA, 12).map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }));
@@ -828,38 +877,32 @@
         }
       },
       {
-        id: 'mcq-all',
-        type: 'mcq',
-        title: 'Đề 1: Trắc Nghiệm Nhiều Lựa Chọn (Trọn Bộ 80 Câu)',
-        desc: 'Toàn bộ câu hỏi Phần I từ trang 9 đến 15 gồm 57 câu Nhận biết & 23 câu Thông hiểu, đầy đủ hình công thức cấu tạo.',
-        tags: [{ text: 'Phần I', cls: 'tag-blue' }, { text: '80 câu', cls: 'tag-green' }],
-        timeHint: '45 phút',
-        getQuestions: () => window.QUIZ_DATA.map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
-      },
-      {
         id: 'tf-theory',
+        lesson: 'b12',
         type: 'tf',
-        title: 'Đề 2: Trắc Nghiệm Đúng / Sai Lý Thuyết (18 Câu × 4 Ý)',
+        title: 'Bài 12 — Trắc Nghiệm Đúng / Sai Lý Thuyết (18 Câu × 4 Ý)',
         desc: 'Trọn bộ 18 câu Đúng/Sai thuần lý thuyết (không tính toán) gồm 13 câu Thông hiểu & 5 câu Vận dụng, kèm giải thích chi tiết từng ý.',
-        tags: [{ text: 'Phần II • Đúng/Sai', cls: 'tag-pink' }, { text: 'Chỉ lý thuyết', cls: 'tag-amber' }],
+        tags: [{ text: 'Bài 12', cls: 'tag-blue' }, { text: 'Phần II • Đúng/Sai', cls: 'tag-pink' }],
         timeHint: '25 phút',
         getQuestions: () => window.QUIZ_TF_DATA.map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }))
       },
       {
-        id: 'mcq-nb',
+        id: 'mcq-all',
+        lesson: 'b12',
         type: 'mcq',
-        title: 'Đề 3: Chuyên Đề Nhận Biết Đại Cương Polymer (57 Câu)',
-        desc: 'Ôn tập nhanh toàn bộ khái niệm, phân loại nguồn gốc, cấu trúc mạch, kí hiệu nhựa (HDPE, PP, PS, PVC, PET, LDPE).',
-        tags: [{ text: 'Phần I', cls: 'tag-blue' }, { text: 'Nhận biết', cls: 'tag-green' }],
-        timeHint: '25 phút',
-        getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'nhan-biet').map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
+        title: 'Bài 12 — Trắc Nghiệm Nhiều Lựa Chọn (Trọn Bộ 80 Câu)',
+        desc: 'Toàn bộ câu hỏi Phần I từ trang 9 đến 15 gồm 57 câu Nhận biết & 23 câu Thông hiểu, đầy đủ hình công thức cấu tạo.',
+        tags: [{ text: 'Bài 12', cls: 'tag-blue' }, { text: '80 câu', cls: 'tag-green' }],
+        timeHint: '45 phút',
+        getQuestions: () => window.QUIZ_DATA.map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       },
       {
         id: 'mcq-th',
+        lesson: 'b12',
         type: 'mcq',
-        title: 'Đề 4: Chuyên Đề Thông Hiểu Polymer (23 Câu)',
+        title: 'Bài 12 — Chuyên Đề Thông Hiểu Polymer (23 Câu)',
         desc: 'Luyện chắc các câu hỏi suy luận monomer, cấu tạo đoạn mạch, phản ứng cắt/tăng/giữ nguyên mạch polymer.',
-        tags: [{ text: 'Phần I', cls: 'tag-blue' }, { text: 'Thông hiểu', cls: 'tag-pink' }],
+        tags: [{ text: 'Bài 12', cls: 'tag-blue' }, { text: 'Thông hiểu', cls: 'tag-pink' }],
         timeHint: '20 phút',
         getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       }
@@ -888,7 +931,7 @@
     // ==================== HOME RENDER ====================
     function renderHome() {
       const list = document.getElementById('examList');
-      const filtered = EXAMS.filter(e => homeFilter === 'all' || e.type === homeFilter);
+      const filtered = EXAMS.filter(e => homeFilter === 'all' || e.lesson === homeFilter);
 
       list.innerHTML = filtered.map(exam => {
         const best = getBestScore(exam.id);
@@ -938,7 +981,7 @@
       state.flags = {};
 
       // Restore saved progress for this exam (skip restore for quick-mix so each start is a fresh random 12+2 set)
-      if (exam.id !== 'quick-mix') {
+      if (!exam.id.includes('quick-mix')) {
         try {
           const saved = JSON.parse(localStorage.getItem(`polymer_prog_${exam.id}`) || 'null');
           if (saved && saved.answers) {
