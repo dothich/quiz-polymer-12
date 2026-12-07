@@ -200,10 +200,10 @@ const CHEM_LESSONS = [
 const SUBJECTS = [
   {
     id: 'toan-12', name: 'Toán học 12', ready: true,
-    desc: 'Lớp 12 (GK1, CK1, GK2, CK2) & Tốt nghiệp THPT (Đề thật + 60 tỉnh 2024–2026)',
+    desc: 'Lớp 12 (GK1, CK1, GK2, CK2) & Tốt nghiệp THPT (Đề thật + Các tỉnh) — 100% tương tác KaTeX',
     color: 'linear-gradient(135deg, #2563eb, #7c3aed)',
     icon: '<path d="M4 19h16M5 15l4-8 4 5 4-9 3 6"/>',
-    foot: `${(window.MATH_CATALOG?.length || 0) + (window.MATH_INTERACTIVE_EXAMS?.length || 0)} đề sẵn sàng`
+    foot: `${(window.MATH_EXAMS_INDEX?.length || 0)} đề • ${(window.MATH_EXAMS_INDEX || []).reduce((a, b) => a + b.n, 0).toLocaleString('vi-VN')} câu`
   },
   {
     id: 'hoa-12', name: 'Hóa học 12', ready: true,
@@ -214,10 +214,10 @@ const SUBJECTS = [
   },
   {
     id: 'vat-li-12', name: 'Vật lí 12', ready: true,
-    desc: 'Lớp 12 (GK1, CK1, GK2, CK2) & Tốt nghiệp THPT (Vật lí nhiệt, Khí, Từ trường, Hạt nhân)',
+    desc: 'Lớp 12 (GK1, CK1, GK2, CK2) & Tốt nghiệp THPT — 100% tương tác KaTeX có lời giải',
     color: 'linear-gradient(135deg, #ea580c, #f59e0b)',
     icon: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/>',
-    foot: `${(window.PHYSICS_CATALOG?.length || 0) + (window.PHYSICS_INTERACTIVE_EXAMS?.length || 0)} đề có đáp án`
+    foot: `${(window.PHYSICS_EXAMS_INDEX?.length || 0)} đề • ${(window.PHYSICS_EXAMS_INDEX || []).reduce((a, b) => a + b.n, 0).toLocaleString('vi-VN')} câu`
   },
   {
     id: 'anh-12', name: 'Tiếng Anh 12', ready: false,
@@ -250,19 +250,19 @@ let subjectFilterMode = 'all';
 let activeChemLesson = 'b12';
 let activeFormulaModalSub = 'toan';
 
-function getHubConfig() {
-  if (hubSubject === 'vat-li') {
+const EXAM_CACHE = {};
+
+function getHubConfig(subKey = hubSubject) {
+  if (subKey === 'vat-li') {
     return {
-      key: 'vat-li', name: 'Vật lí 12', fullTitle: 'Vật lí 12 & Tốt nghiệp THPT',
-      catalog: window.PHYSICS_CATALOG || [],
-      interactive: window.PHYSICS_INTERACTIVE_EXAMS || [],
+      key: 'vat-li', folder: 'physics', name: 'Vật lí 12', fullTitle: 'Vật lí 12 & Tốt nghiệp THPT',
+      catalog: window.PHYSICS_EXAMS_INDEX || [],
       formulas: window.PHYSICS_FORMULAS || []
     };
   }
   return {
-    key: 'toan', name: 'Toán học 12', fullTitle: 'Toán học 12 & Tốt nghiệp THPT',
-    catalog: window.MATH_CATALOG || [],
-    interactive: window.MATH_INTERACTIVE_EXAMS || [],
+    key: 'toan', folder: 'math', name: 'Toán học 12', fullTitle: 'Toán học 12 & Tốt nghiệp THPT',
+    catalog: window.MATH_EXAMS_INDEX || [],
     formulas: window.MATH_FORMULAS || []
   };
 }
@@ -311,16 +311,16 @@ const splitState = {
 // ==================== VIEW ROUTER ====================
 function setView(view) {
   currentView = view;
-  ['portalView', 'mathView', 'subjectView', 'quizView', 'splitView'].forEach(id => {
+  ['portalView', 'mathView', 'subjectView', 'quizView'].forEach(id => {
     document.getElementById(id).classList.add('hidden');
   });
-  const map = { portal: 'portalView', math: 'mathView', chem: 'subjectView', quiz: 'quizView', split: 'splitView' };
+  const map = { portal: 'portalView', math: 'mathView', chem: 'subjectView', quiz: 'quizView' };
   document.getElementById(map[view]).classList.remove('hidden');
 
-  const inExam = view === 'quiz' || view === 'split';
+  const inExam = view === 'quiz';
   document.getElementById('btnNavBack').classList.toggle('hidden', view === 'portal');
   document.getElementById('timerBadge').classList.toggle('hidden', !inExam);
-  document.getElementById('btnNavSubmit').classList.toggle('hidden', view !== 'quiz');
+  document.getElementById('btnNavSubmit').classList.toggle('hidden', !inExam);
   document.getElementById('navBackLabel').textContent =
     inExam ? (prevHub === 'math' ? getHubConfig().name : prevHub === 'chem' ? 'Hóa học 12' : 'Trang chủ') : 'Trang chủ';
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -342,20 +342,26 @@ function openSubject(id) {
 // ==================== 1. PORTAL RENDER ====================
 function renderPortal(query = '') {
   const q = query.trim().toLowerCase();
-  const totalAll = (window.MATH_CATALOG?.length || 0) + (window.MATH_INTERACTIVE_EXAMS?.length || 0)
-    + (window.PHYSICS_CATALOG?.length || 0) + (window.PHYSICS_INTERACTIVE_EXAMS?.length || 0);
-  document.getElementById('kpiTotalExams').textContent = totalAll.toLocaleString('vi-VN');
+  const mathIdx = window.MATH_EXAMS_INDEX || [];
+  const physIdx = window.PHYSICS_EXAMS_INDEX || [];
+  const totalExams = mathIdx.length + physIdx.length;
+  const totalQs = mathIdx.reduce((a, b) => a + b.n, 0) + physIdx.reduce((a, b) => a + b.n, 0) + 226;
+  document.getElementById('kpiTotalExams').textContent = totalExams.toLocaleString('vi-VN');
+  document.getElementById('kpiTotalQs').textContent = totalQs.toLocaleString('vi-VN');
 
-  // Global quick search results (across both Math & Physics)
+  // Global quick search results (across both Math & Physics interactive exams)
   const resWrap = document.getElementById('portalSearchResults');
   if (q.length >= 2) {
-    const allCat = [...(window.MATH_CATALOG || []), ...(window.PHYSICS_CATALOG || [])];
+    const allCat = [
+      ...mathIdx.map(x => ({ ...x, _sub: 'toan' })),
+      ...physIdx.map(x => ({ ...x, _sub: 'vat-li' }))
+    ];
     const matches = allCat.filter(x =>
       x.t.toLowerCase().includes(q) || x.p.toLowerCase().includes(q)
     ).slice(0, 6);
     if (matches.length) {
       resWrap.classList.remove('hidden');
-      document.getElementById('portalSearchGrid').innerHTML = matches.map(renderMathCatalogCard).join('');
+      document.getElementById('portalSearchGrid').innerHTML = matches.map(m => renderExamIndexCard(m, m._sub)).join('');
     } else resWrap.classList.add('hidden');
   } else resWrap.classList.add('hidden');
 
@@ -363,24 +369,24 @@ function renderPortal(query = '') {
   const quickCards = [
     `<div class="exam-card">
       <div>
-        <div class="exam-tags"><span class="tag tag-blue">Toán 12 • KaTeX</span><span class="tag tag-amber">3 phần chuẩn 2025</span></div>
-        <h3>Đề Chuẩn Tốt Nghiệp THPT 2025–2026 môn Toán</h3>
-        <p class="exam-desc">12 câu 4 lựa chọn + 4 câu Đúng/Sai + 6 câu Trả lời ngắn, có lời giải chi tiết từng câu.</p>
+        <div class="exam-tags"><span class="tag tag-blue">Toán 12 • KaTeX</span><span class="tag tag-amber">Đề thật 2025/2026</span></div>
+        <h3>Đề Thi Tốt Nghiệp THPT 2025–2026 môn Toán</h3>
+        <p class="exam-desc">Trọn bộ 12 câu 4 lựa chọn + 4 câu Đúng/Sai + 6 câu Trả lời ngắn, chấm tự động &amp; lời giải chi tiết.</p>
       </div>
       <div class="exam-foot">
         <span class="best-score">${Store.getBest('math-tn-2025-standard') ? `Cao nhất: ${Store.getBest('math-tn-2025-standard')}/10` : 'Chưa làm'}</span>
-        <button class="btn btn-primary" onclick="startInteractiveById('toan','math-tn-2025-standard')">Làm bài →</button>
+        <button class="btn btn-primary" onclick="openInteractiveExam('toan','math-tn-2025-standard')">Làm bài →</button>
       </div>
     </div>`,
     `<div class="exam-card">
       <div>
-        <div class="exam-tags"><span class="tag tag-amber">Vật lí 12 • KaTeX</span><span class="tag tag-green">Mới cập nhật</span></div>
+        <div class="exam-tags"><span class="tag tag-amber">Vật lí 12 • KaTeX</span><span class="tag tag-green">Mới trích xuất</span></div>
         <h3>Đề Chuẩn Tốt Nghiệp THPT 2025–2026 môn Vật lí</h3>
         <p class="exam-desc">Trọn 4 chương Vật lí nhiệt, Khí, Từ trường, Hạt nhân — 20 câu 3 phần kèm lời giải chi tiết.</p>
       </div>
       <div class="exam-foot">
         <span class="best-score">${Store.getBest('phys-tn-2025-standard') ? `Cao nhất: ${Store.getBest('phys-tn-2025-standard')}/10` : 'Chưa làm'}</span>
-        <button class="btn btn-primary" onclick="startInteractiveById('vat-li','phys-tn-2025-standard')">Làm bài →</button>
+        <button class="btn btn-primary" onclick="openInteractiveExam('vat-li','phys-tn-2025-standard')">Làm bài →</button>
       </div>
     </div>`,
     `<div class="exam-card">
@@ -477,38 +483,12 @@ function renderMathHub() {
   // Populate province dropdown dynamically
   const provSel = document.getElementById('mProvince');
   const provs = [...new Set(catalog
-    .filter(x => x.c === mathState.cat && x.s === mathState.sub && (mathState.region === 'all' || x.r === mathState.region) && x.p !== 'Toàn quốc')
+    .filter(x => x.c === mathState.cat && x.s === mathState.sub && (mathState.region === 'all' || x.r === mathState.region) && x.p !== 'Toàn quốc' && x.p !== 'Tuyển chọn chuẩn')
     .map(x => x.p))].sort((a, b) => a.localeCompare(b, 'vi'));
   const prevProv = mathState.province;
   provSel.innerHTML = `<option value="all">Tất cả tỉnh/thành (${provs.length})</option>` +
     provs.map(p => `<option value="${p}" ${p === prevProv ? 'selected' : ''}>${p}</option>`).join('');
   if (prevProv !== 'all' && !provs.includes(prevProv)) mathState.province = 'all';
-
-  // Interactive KaTeX exams matching current subtab
-  const inter = cfg.interactive.filter(e =>
-    e.category === mathState.cat && (e.subCategory === mathState.sub || (mathState.cat === 'tot-nghiep' && mathState.sub === 'thi-thu' && e.subCategory === 'de-that'))
-  );
-  const interSec = document.getElementById('mathInteractiveSection');
-  if (inter.length) {
-    interSec.classList.remove('hidden');
-    document.getElementById('mathInteractiveGrid').innerHTML = inter.map(e => `
-      <div class="exam-card featured">
-        <div>
-          <div class="exam-tags">
-            <span class="tag tag-purple">Làm trực tiếp KaTeX</span>
-            <span class="tag tag-amber">CT mới 2018 (3 phần)</span>
-            <span class="tag tag-green">Có lời giải chi tiết • ${e.questions.length} câu</span>
-          </div>
-          <h3>${e.title}</h3>
-          <p class="exam-desc">${e.desc}</p>
-        </div>
-        <div class="exam-foot">
-          <span class="best-score">${Store.getBest(e.id) ? `Điểm cao nhất: ${Store.getBest(e.id)}/10` : 'Chưa làm'}</span>
-          <button class="btn btn-primary" onclick="startInteractiveById('${cfg.key}','${e.id}')">Làm bài trực tiếp →</button>
-        </div>
-      </div>
-    `).join('');
-  } else interSec.classList.add('hidden');
 
   renderMathCatalogList();
 }
@@ -520,13 +500,20 @@ function selectMathSub(sub) {
   renderMathHub();
 }
 
-function renderMathCatalogCard(item) {
+function renderExamIndexCard(item, subKey = hubSubject) {
   const saved = !!Store.getBookmarks()[item.id];
   const done = Store.getDoneMap()[item.id];
+  const best = Store.getBest(item.id);
   const curTag = item.cur === '2018'
     ? '<span class="tag tag-purple">CT mới 2018</span>'
-    : '<span class="tag tag-amber">CT cũ 50 câu</span>';
+    : '<span class="tag tag-amber">CT cũ</span>';
   const soTag = item.so ? '<span class="tag tag-green">Sở GD&amp;ĐT</span>' : '';
+  const partsDesc = [
+    item.mcq ? `${item.mcq} TN` : '',
+    item.tf ? `${item.tf} Đ/S` : '',
+    item.sa ? `${item.sa} TLN` : ''
+  ].filter(Boolean).join(' • ');
+
   return `
     <div class="exam-card">
       <div>
@@ -538,22 +525,23 @@ function renderMathCatalogCard(item) {
           <button class="btn-star ${saved ? 'saved' : ''}" onclick="toggleExamStar('${item.id}')" title="Lưu đề yêu thích">★</button>
         </div>
         <h3>${item.t}</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">${partsDesc} • ${item.tl} phút</div>
       </div>
       <div class="exam-foot">
         <div class="exam-meta">
           <span>${item.p}</span>
-          <span>• ${item.src}</span>
-          <span style="color:var(--accent);">• Có đáp án</span>
-          ${done ? `<span style="color:var(--primary);">• Đã làm${done.score ? ` (${done.score}đ)` : ''}</span>` : ''}
+          <span style="color:var(--accent);">• Có đáp án &amp; lời giải</span>
+          ${best ? `<span style="color:var(--primary);">• Cao nhất: ${best}/10</span>` : (done ? '<span style="color:var(--primary);">• Đã làm</span>' : '')}
         </div>
-        <button class="btn btn-primary" onclick="openSplitExam('${item.id}')">Vào phòng thi →</button>
+        <button class="btn btn-primary" onclick="openInteractiveExam('${subKey}','${item.id}')">Làm bài ngay →</button>
       </div>
     </div>
   `;
 }
 
 function renderMathCatalogList() {
-  const catalog = getHubConfig().catalog;
+  const cfg = getHubConfig();
+  const catalog = cfg.catalog;
   const doneMap = Store.getDoneMap();
   const bm = Store.getBookmarks();
   const q = mathState.search.trim().toLowerCase();
@@ -573,14 +561,14 @@ function renderMathCatalogList() {
     return true;
   });
 
-  document.getElementById('mathResultCount').textContent = `${filtered.length} đề (không trùng lặp)`;
+  document.getElementById('mathResultCount').textContent = `${filtered.length} đề tương tác (không trùng)`;
   const totalPages = Math.max(1, Math.ceil(filtered.length / mathState.perPage));
   if (mathState.page > totalPages) mathState.page = 1;
   const start = (mathState.page - 1) * mathState.perPage;
   const slice = filtered.slice(start, start + mathState.perPage);
 
   document.getElementById('mathCatalogGrid').innerHTML = slice.length
-    ? slice.map(renderMathCatalogCard).join('')
+    ? slice.map(x => renderExamIndexCard(x, cfg.key)).join('')
     : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Không tìm thấy đề phù hợp với bộ lọc hiện tại.</div>';
 
   // Pagination
@@ -669,17 +657,30 @@ function startChemExam(lesId, examId) {
   });
 }
 
-function startInteractiveById(subKey, examId) {
+async function openInteractiveExam(subKey, examId) {
   hubSubject = subKey;
-  const cfg = getHubConfig();
-  const exam = cfg.interactive.find(e => e.id === examId);
-  if (!exam) return;
+  const cfg = getHubConfig(subKey);
   prevHub = 'math';
-  launchInteractiveQuiz({
-    id: exam.id, title: exam.title, type: 'math-3part',
-    timeLimit: exam.timeLimit || 90,
-    questions: exam.questions.map(q => ({ ...q })), subject: cfg.name
-  });
+  const cacheKey = `${cfg.folder}/${examId}`;
+  try {
+    let data = EXAM_CACHE[cacheKey];
+    if (!data) {
+      const resp = await fetch(`data/exams/${cfg.folder}/${examId}.json`);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      data = await resp.json();
+      EXAM_CACHE[cacheKey] = data;
+    }
+    launchInteractiveQuiz({
+      id: data.id,
+      title: data.title,
+      type: 'math-3part',
+      timeLimit: data.timeLimit || (subKey === 'vat-li' ? 50 : 90),
+      questions: data.questions.map(q => ({ ...q })),
+      subject: cfg.name
+    });
+  } catch (err) {
+    alert('Không tải được dữ liệu đề thi này. Vui lòng thử lại hoặc tải lại trang!');
+  }
 }
 
 function launchInteractiveQuiz(cfg) {
@@ -803,7 +804,7 @@ function renderQuestion() {
         if (val === true) tCls += ' active'; if (val === false) fCls += ' active';
       }
       const dis = (quizState.mode === 'practice' && val !== undefined) || quizState.submitted ? 'disabled' : '';
-      const exp = reveal ? `<div class="tf-explain"><strong>Đáp án: ${it.answer ? 'Đúng' : 'Sai'}.</strong> ${it.explain && it.explain !== 'Đúng.' && it.explain !== 'Sai.' ? it.explain : ''}</div>` : '';
+      const exp = reveal ? `<div class="tf-explain"><strong>Đáp án: ${it.answer ? 'Đúng' : 'Sai'}.</strong> ${it.explain && it.explain !== 'Đúng.' && it.explain !== 'Sai.' && it.explain !== q.explain ? it.explain : ''}</div>` : '';
       return `
         <div class="${rCls}">
           <div class="tf-top">
@@ -815,6 +816,10 @@ function renderQuestion() {
           </div>${exp}
         </div>`;
     }).join('') + `</div>`;
+    const all4Done = Object.keys(obj).length === 4;
+    if ((quizState.submitted || (quizState.mode === 'practice' && all4Done)) && q.explain) {
+      bodyHtml += `<div class="explain-box"><strong>Lời giải chi tiết:</strong> ${q.explain}</div>`;
+    }
   } else {
     // SHORT ANSWER (Phần III)
     const val = quizState.answers[keyId] || '';
@@ -971,92 +976,7 @@ function submitQuiz() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ==================== 5. SPLIT-VIEW EXAM ROOM (PDF + ANSWER SHEET) ====================
-function openSplitExam(id) {
-  let item = (window.MATH_CATALOG || []).find(x => x.id === id);
-  if (item) { hubSubject = 'toan'; }
-  else {
-    item = (window.PHYSICS_CATALOG || []).find(x => x.id === id);
-    if (item) hubSubject = 'vat-li';
-  }
-  if (!item) return;
-  prevHub = 'math';
-  splitState.item = item;
-  splitState.seconds = 0;
-  splitState.limitSeconds = (hubSubject === 'vat-li' ? 50 : 90) * 60;
-  splitState.answers = JSON.parse(localStorage.getItem(`ont12_sheet_${id}`) || '{}');
-
-  document.getElementById('splitTitle').textContent = item.t;
-  document.getElementById('splitMeta').textContent = `${getHubConfig().name} • ${item.p} • Năm ${item.y} • ${item.cur === '2018' ? 'CT mới 2018' : 'CT cũ 2006'} • Nguồn: ${item.src} (Có đáp án)`;
-
-  const pdfLink = item.pdf || item.u;
-  document.getElementById('splitOpenPdf').href = pdfLink;
-  document.getElementById('splitOpenSource').href = item.u;
-  // Sử dụng Google Docs Viewer cho PDF để hiển thị mượt trên mọi trình duyệt
-  const frameUrl = item.pdf
-    ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(item.pdf)}`
-    : item.u;
-  document.getElementById('splitFrame').src = frameUrl;
-
-  renderAnswerSheet();
-  setView('split');
-}
-
-function renderAnswerSheet() {
-  const item = splitState.item;
-  const body = document.getElementById('sheetBody');
-  let html = '';
-
-  if (item.cur === '2006') {
-    html += `<div class="sheet-sec-title">50 câu Trắc nghiệm (A / B / C / D)</div>`;
-    for (let i = 1; i <= 50; i++) {
-      const val = splitState.answers['q' + i];
-      html += `<div class="sheet-row"><span class="sheet-num">Câu ${i}</span><div class="bubble-grp">${LETTERS.map(L => `<button class="bubble ${val === L ? 'active' : ''}" onclick="setSheetVal('q${i}','${L}')">${L}</button>`).join('')}</div></div>`;
-    }
-  } else {
-    html += `<div class="sheet-sec-title">Phần I — 12 câu 4 lựa chọn</div>`;
-    for (let i = 1; i <= 12; i++) {
-      const val = splitState.answers['p1_' + i];
-      html += `<div class="sheet-row"><span class="sheet-num">Câu ${i}</span><div class="bubble-grp">${LETTERS.map(L => `<button class="bubble ${val === L ? 'active' : ''}" onclick="setSheetVal('p1_${i}','${L}')">${L}</button>`).join('')}</div></div>`;
-    }
-    html += `<div class="sheet-sec-title">Phần II — 4 câu Đúng / Sai (a, b, c, d)</div>`;
-    for (let i = 1; i <= 4; i++) {
-      html += `<div style="padding:6px 0;border-bottom:1px solid var(--border);"><strong style="font-size:12.5px;">Câu ${i}</strong><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:5px;">`;
-      TF_LETTERS.forEach(l => {
-        const k = `p2_${i}_${l}`, val = splitState.answers[k];
-        html += `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface-soft);padding:4px 8px;border-radius:8px;font-size:12px;">
-          <b>${l})</b>
-          <div class="bubble-grp">
-            <button class="bubble ${val === 'Đ' ? 'active' : ''}" onclick="setSheetVal('${k}','Đ')">Đ</button>
-            <button class="bubble ${val === 'S' ? 'active' : ''}" onclick="setSheetVal('${k}','S')">S</button>
-          </div>
-        </div>`;
-      });
-      html += `</div></div>`;
-    }
-    html += `<div class="sheet-sec-title">Phần III — 6 câu Trả lời ngắn</div>`;
-    for (let i = 1; i <= 6; i++) {
-      const k = `p3_${i}`, val = splitState.answers[k] || '';
-      html += `<div class="sheet-row"><span class="sheet-num">Câu ${i}</span><input type="text" class="filter-input" style="min-width:0;padding:6px 10px;" value="${val}" placeholder="Nhập số..." oninput="setSheetVal('${k}', this.value, false)" /></div>`;
-    }
-  }
-
-  body.innerHTML = html;
-  const filled = Object.values(splitState.answers).filter(v => String(v).trim() !== '').length;
-  document.getElementById('sheetProgress').textContent = `Đã tô ${filled} mục`;
-}
-
-function setSheetVal(k, v, rerender = true) {
-  splitState.answers[k] = v;
-  localStorage.setItem(`ont12_sheet_${splitState.item.id}`, JSON.stringify(splitState.answers));
-  if (rerender) renderAnswerSheet();
-  else {
-    const filled = Object.values(splitState.answers).filter(x => String(x).trim() !== '').length;
-    document.getElementById('sheetProgress').textContent = `Đã tô ${filled} mục`;
-  }
-}
-
-// ==================== 6. MODALS: FORMULAS & STATS ====================
+// ==================== 5. MODALS: FORMULAS & STATS ====================
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
@@ -1212,23 +1132,6 @@ document.getElementById('btnRetryWrong').addEventListener('click', () => {
 document.getElementById('mPrev').addEventListener('click', () => goTo(quizState.currentIdx - 1));
 document.getElementById('mNext').addEventListener('click', () => goTo(quizState.currentIdx + 1));
 document.getElementById('mPalette').addEventListener('click', () => document.getElementById('paletteSidebar').scrollIntoView({ behavior: 'smooth' }));
-
-// Split Sheet events
-document.getElementById('btnFinishSheet').addEventListener('click', () => {
-  const input = prompt('Bạn đã đối chiếu với đáp án gốc chưa? Nhập điểm bạn đạt được (0 - 10) để lưu vào Lịch sử & Thống kê:', '8.5');
-  if (input === null) return;
-  const sc = Math.min(10, Math.max(0, parseFloat(input.replace(',', '.')) || 0)).toFixed(2);
-  Store.markDone(splitState.item.id, sc);
-  Store.addHistory({ id: splitState.item.id, title: splitState.item.t, subject: 'Toán học 12', score: parseFloat(sc), seconds: splitState.seconds });
-  if (parseFloat(sc) >= 8) launchConfetti();
-  alert(`Đã lưu kết quả ${sc}/10 vào Thống kê! ${ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)]}`);
-});
-document.getElementById('btnClearSheet').addEventListener('click', () => {
-  if (!confirm('Xóa toàn bộ đáp án đã tô trên phiếu này?')) return;
-  splitState.answers = {};
-  localStorage.removeItem(`ont12_sheet_${splitState.item.id}`);
-  renderAnswerSheet();
-});
 
 // Modals & Theme
 document.getElementById('btnOpenFormulas').addEventListener('click', () => renderFormulasModal());
