@@ -682,14 +682,18 @@
     </section>
 
     <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span>Chọn môn học Lớp 12</div>
+      <div class="section-title"><span class="section-bar"></span>Luyện nhanh 15 phút (1 chạm vào làm ngay)</div>
     </div>
-    <div class="subject-grid" id="subjectGrid"></div>
+    <div class="quick-grid" id="portalQuickGrid" style="margin-bottom:32px;"></div>
 
     <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span>Luyện nhanh 15 phút (Khuyên dùng)</div>
+      <div class="section-title"><span class="section-bar"></span>Ma trận Môn học &amp; Kỳ thi Lớp 12</div>
+      <div class="segmented" id="subjectFilter">
+        <button data-sf="all" class="active">Tất cả (6)</button>
+        <button data-sf="ready">Đang mở (1)</button>
+      </div>
     </div>
-    <div class="quick-grid" id="portalQuickGrid"></div>
+    <div class="subject-grid" id="subjectGrid"></div>
   </main>
 
   <!-- ==================== 2. SUBJECT VIEW (TRANG MÔN HỌC) ==================== -->
@@ -918,14 +922,6 @@
         ready: false
       },
       {
-        id: 'sinh-12',
-        name: 'Sinh học 12',
-        desc: 'Di truyền phân tử, Di truyền nhiễm sắc thể, Tiến hóa...',
-        color: 'linear-gradient(135deg, #059669, #34d399)',
-        icon: '<path d="M2 15c6.667-6 13.333 0 20-6M9 22c1.798-1.998 2.518-3.995 2.807-5.993M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/>',
-        ready: false
-      },
-      {
         id: 'anh-12',
         name: 'Tiếng Anh 12',
         desc: 'Ngữ pháp, Từ vựng, Đọc hiểu & Sắp xếp câu chuẩn 2025...',
@@ -940,12 +936,21 @@
         color: 'linear-gradient(135deg, #4f46e5, #818cf8)',
         icon: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
         ready: false
+      },
+      {
+        id: 'dgnl',
+        name: 'Đánh giá năng lực',
+        desc: 'Tư duy định lượng, Tư duy định tính, Logic & Giải quyết vấn đề ĐHQG...',
+        color: 'linear-gradient(135deg, #059669, #0d9488)',
+        icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+        ready: false
       }
     ];
 
     let currentView = 'portal'; // 'portal' | 'subject' | 'quiz'
     let activeSubject = SUBJECTS[0];
     let activeLessonId = 'b12';
+    let subjectFilterMode = 'all';
 
     let state = {
       exam: null,
@@ -996,7 +1001,11 @@
     function renderPortal(query = '') {
       const q = query.trim().toLowerCase();
       const sGrid = document.getElementById('subjectGrid');
-      const filteredSubs = SUBJECTS.filter(s => !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q));
+      const filteredSubs = SUBJECTS.filter(s => {
+        const matchQuery = !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q);
+        const matchFilter = subjectFilterMode === 'all' || s.ready;
+        return matchQuery && matchFilter;
+      });
 
       sGrid.innerHTML = filteredSubs.map(sub => `
         <button class="subject-card ${sub.ready ? 'ready' : 'soon'}" ${sub.ready ? `onclick="openSubject('${sub.id}')"` : 'disabled'}>
@@ -1334,6 +1343,11 @@
       else showPortal();
     });
     document.getElementById('portalSearch').addEventListener('input', e => renderPortal(e.target.value));
+    document.querySelectorAll('#subjectFilter button').forEach(b => b.addEventListener('click', () => {
+      subjectFilterMode = b.dataset.sf;
+      document.querySelectorAll('#subjectFilter button').forEach(x => x.classList.toggle('active', x === b));
+      renderPortal(document.getElementById('portalSearch').value);
+    }));
 
     document.querySelectorAll('#modeSwitch button').forEach(b => b.addEventListener('click', () => {
       state.mode = b.dataset.mode;
