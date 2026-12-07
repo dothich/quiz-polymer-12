@@ -65,10 +65,10 @@
         </div>
       </div>
       <div class="hero-kpi-grid">
-        <div class="hero-kpi"><b>2</b><span>Môn đang mở</span></div>
-        <div class="hero-kpi"><b id="kpiTotalExams">1.530+</b><span>Đề Toán 24–26</span></div>
+        <div class="hero-kpi"><b>3</b><span>Môn đang mở</span></div>
+        <div class="hero-kpi"><b id="kpiTotalExams">1.640+</b><span>Đề Toán &amp; Lí</span></div>
         <div class="hero-kpi"><b>60</b><span>Tỉnh thành</span></div>
-        <div class="hero-kpi"><b>226</b><span>Câu Hóa 12</span></div>
+        <div class="hero-kpi"><b>100%</b><span>Có đáp án</span></div>
       </div>
     </section>
 
@@ -88,81 +88,92 @@
       <div class="section-title"><span class="section-bar"></span>Ma trận Môn học &amp; Kỳ thi Lớp 12</div>
       <div class="segmented" id="subjectFilter">
         <button data-sf="all" class="active">Tất cả (6)</button>
-        <button data-sf="ready">Đang mở (2)</button>
+        <button data-sf="ready">Đang mở (3)</button>
       </div>
     </div>
     <div class="subject-grid" id="subjectGrid"></div>
   </main>
 
-  <!-- ==================== 2. MATH HUB VIEW (TOÁN 12 & TỐT NGHIỆP THPT) ==================== -->
+  <!-- ==================== 2. EXAM HUB VIEW (DÙNG CHUNG CHO TOÁN 12 & VẬT LÍ 12) ==================== -->
   <main id="mathView" class="container hidden">
     <div class="breadcrumb">
       <button onclick="showPortal()">Trang chủ</button>
       <span>›</span><span>Lớp 12</span><span>›</span>
-      <span class="current">Toán học 12 &amp; Tốt nghiệp THPT</span>
+      <span class="current" id="hubCrumb">Toán học 12 &amp; Tốt nghiệp THPT</span>
     </div>
 
-    <!-- 2 nhánh lớn: Toán Lớp 12 vs Ôn thi Tốt nghiệp THPT -->
+    <!-- 3 nhánh lớn: Lớp 12 | Ôn thi Tốt nghiệp | Sổ Tay Công Thức riêng môn -->
     <div class="lesson-tabs" id="mathMainTabs">
       <button class="lesson-tab active" data-mcat="lop-12">
         <div class="lesson-tab-kicker">Chương trình trên lớp</div>
-        <div class="lesson-tab-title">Toán Lớp 12 (GK1 • CK1 • GK2 • CK2)</div>
-        <div class="lesson-tab-meta" id="metaLop12">Đủ 4 kỳ riêng biệt × 3 năm học (2024–2026)</div>
+        <div class="lesson-tab-title" id="hubTabLop12Title">Lớp 12 (GK1 • CK1 • GK2 • CK2)</div>
+        <div class="lesson-tab-meta">Đủ 4 kỳ riêng biệt × 3 năm học (2024–2026)</div>
       </button>
       <button class="lesson-tab" data-mcat="tot-nghiep">
         <div class="lesson-tab-kicker">Kỳ thi Quốc gia</div>
         <div class="lesson-tab-title">Ôn Thi Tốt Nghiệp THPT Quốc Gia</div>
-        <div class="lesson-tab-meta" id="metaTotNghiep">Tách riêng Đề thi thật &amp; Đề thi thử 60 tỉnh (2024–2026)</div>
+        <div class="lesson-tab-meta">Tách riêng Đề thi thật &amp; Đề thi thử các tỉnh (2024–2026)</div>
+      </button>
+      <button class="lesson-tab" data-mcat="formulas">
+        <div class="lesson-tab-kicker">Tra cứu nhanh</div>
+        <div class="lesson-tab-title" id="hubTabFormulaTitle">Sổ Tay Công Thức &amp; Mở Rộng</div>
+        <div class="lesson-tab-meta">Ghi tường tận đầy đủ công thức SGK + giải nhanh</div>
       </button>
     </div>
 
-    <!-- Tab con (GK1/CK1/GK2/CK2 hoặc Đề thật/Thi thử) -->
-    <div class="subtabs-row" id="mathSubTabs"></div>
+    <!-- Khu Sổ Tay Công Thức riêng của môn -->
+    <div id="hubFormulaSection" class="hidden" style="display:grid;gap:16px;"></div>
 
-    <!-- Đề tương tác trực tiếp KaTeX cho kỳ đang chọn -->
-    <div id="mathInteractiveSection" style="margin-bottom:24px;">
-      <div class="section-head">
-        <div class="section-title"><span class="section-bar"></span>Đề Làm Trực Tiếp (Tương tác KaTeX — Chấm điểm tự động)</div>
+    <!-- Khu Đề Thi -->
+    <div id="hubExamsWrapper">
+      <!-- Tab con (GK1/CK1/GK2/CK2 hoặc Đề thật/Thi thử) -->
+      <div class="subtabs-row" id="mathSubTabs"></div>
+
+      <!-- Đề tương tác trực tiếp KaTeX cho kỳ đang chọn -->
+      <div id="mathInteractiveSection" style="margin-bottom:24px;">
+        <div class="section-head">
+          <div class="section-title"><span class="section-bar"></span>Đề Làm Trực Tiếp (Tương tác KaTeX — Có đáp án &amp; lời giải từng câu)</div>
+        </div>
+        <div class="exam-grid" id="mathInteractiveGrid"></div>
       </div>
-      <div class="exam-grid" id="mathInteractiveGrid"></div>
-    </div>
 
-    <!-- Bộ lọc thông minh cho kho 1.526 đề -->
-    <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span><span id="mathCatalogHeading">Kho Đề Phòng Thi (PDF gốc + Phiếu tô đáp án)</span></div>
-      <span id="mathResultCount" style="font-size:13px;font-weight:700;color:var(--primary);"></span>
-    </div>
+      <!-- Bộ lọc thông minh cho kho đề -->
+      <div class="section-head">
+        <div class="section-title"><span class="section-bar"></span><span id="mathCatalogHeading">Kho Đề Phòng Thi (Có đáp án đối chiếu)</span></div>
+        <span id="mathResultCount" style="font-size:13px;font-weight:700;color:var(--primary);"></span>
+      </div>
 
-    <div class="filter-panel">
-      <input type="text" id="mSearch" class="filter-input" placeholder="Tìm theo tên trường, tỉnh, sở GD (VD: Hà Nội, Nghệ An, Chuyên)..." />
-      <select id="mYear" class="filter-select">
-        <option value="all">Tất cả năm (2024–2026)</option>
-        <option value="2026">Năm 2026 (2k8 • CT mới)</option>
-        <option value="2025">Năm 2025 (2k7 • CT mới)</option>
-        <option value="2024">Năm 2024 (2k6 • CT cũ 50 câu)</option>
-      </select>
-      <select id="mRegion" class="filter-select">
-        <option value="all">Tất cả 3 miền</option>
-        <option value="bac">Miền Bắc</option>
-        <option value="trung">Miền Trung &amp; Tây Nguyên</option>
-        <option value="nam">Miền Nam</option>
-      </select>
-      <select id="mProvince" class="filter-select">
-        <option value="all">Tất cả tỉnh/thành</option>
-      </select>
-      <select id="mStatus" class="filter-select">
-        <option value="all">Mọi trạng thái</option>
-        <option value="todo">Chưa làm</option>
-        <option value="done">Đã làm</option>
-        <option value="saved">Đã lưu ★</option>
-      </select>
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
-        <input type="checkbox" id="mOnlySo" /> Chỉ đề Sở GD&amp;ĐT
-      </label>
-    </div>
+      <div class="filter-panel">
+        <input type="text" id="mSearch" class="filter-input" placeholder="Tìm theo tên trường, tỉnh, sở GD (VD: Hà Nội, Nghệ An, Chuyên)..." />
+        <select id="mYear" class="filter-select">
+          <option value="all">Tất cả năm (2024–2026)</option>
+          <option value="2026">Năm 2026 (2k8 • CT mới)</option>
+          <option value="2025">Năm 2025 (2k7 • CT mới)</option>
+          <option value="2024">Năm 2024 (2k6 • CT cũ)</option>
+        </select>
+        <select id="mRegion" class="filter-select">
+          <option value="all">Tất cả 3 miền</option>
+          <option value="bac">Miền Bắc</option>
+          <option value="trung">Miền Trung &amp; Tây Nguyên</option>
+          <option value="nam">Miền Nam</option>
+        </select>
+        <select id="mProvince" class="filter-select">
+          <option value="all">Tất cả tỉnh/thành</option>
+        </select>
+        <select id="mStatus" class="filter-select">
+          <option value="all">Mọi trạng thái</option>
+          <option value="todo">Chưa làm</option>
+          <option value="done">Đã làm</option>
+          <option value="saved">Đã lưu ★</option>
+        </select>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="mOnlySo" /> Chỉ đề Sở GD&amp;ĐT
+        </label>
+      </div>
 
-    <div class="exam-grid-3" id="mathCatalogGrid"></div>
-    <div class="pagination" id="mathPagination"></div>
+      <div class="exam-grid-3" id="mathCatalogGrid"></div>
+      <div class="pagination" id="mathPagination"></div>
+    </div>
   </main>
 
   <!-- ==================== 3. CHEMISTRY SUBJECT VIEW ==================== -->
@@ -176,10 +187,13 @@
       <div class="section-title"><span class="section-bar"></span>Hóa học 12 — Chọn bài học</div>
     </div>
     <div class="lesson-tabs" id="lessonTabs"></div>
-    <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span><span id="lessonExamsTitle">Danh sách đề</span></div>
+    <div id="chemFormulaSection" class="hidden" style="display:grid;gap:16px;"></div>
+    <div id="chemExamsWrapper">
+      <div class="section-head">
+        <div class="section-title"><span class="section-bar"></span><span id="lessonExamsTitle">Danh sách đề</span></div>
+      </div>
+      <div class="exam-grid" id="subjectExamGrid"></div>
     </div>
-    <div class="exam-grid" id="subjectExamGrid"></div>
   </main>
 
   <!-- ==================== 4. INTERACTIVE QUIZ VIEW (HÓA & TOÁN KATEX) ==================== -->
@@ -208,6 +222,7 @@
               <p id="resultEncouragement" style="font-size:13.5px;opacity:0.95;"></p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" id="btnReviewWrong" style="background:rgba(255,255,255,0.92);color:#0f172a;border:none;">Dò câu sai &amp; lời giải</button>
               <button class="btn" id="btnRetryWrong" style="background:#fff;color:#0f172a;border:none;">Làm lại câu sai</button>
               <button class="btn" id="btnRestart" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">Làm đề mới</button>
             </div>
@@ -251,8 +266,8 @@
         <div id="splitMeta" style="font-size:12.5px;color:var(--text-muted);"></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a class="btn" id="splitOpenPdf" target="_blank" rel="noopener">Mở PDF tab mới</a>
-        <a class="btn" id="splitOpenSource" target="_blank" rel="noopener">Xem đáp án gốc</a>
+        <a class="btn" id="splitOpenPdf" target="_blank" rel="noopener">Mở Đề gốc tab mới</a>
+        <a class="btn btn-accent" id="splitOpenSource" target="_blank" rel="noopener">Dò Đáp Án &amp; Lời Giải Gốc →</a>
       </div>
     </div>
 
@@ -279,11 +294,18 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL: SỔ TAY CÔNG THỨC TOÁN 12 ==================== -->
+  <!-- ==================== MODAL: SỔ TAY CÔNG THỨC ĐA MÔN ==================== -->
   <div id="formulaModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 style="font-size:16.5px;font-weight:800;">Sổ Tay Công Thức Toán 12 (GDPT 2018)</h3>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h3 style="font-size:16px;font-weight:800;">Sổ Tay Công Thức</h3>
+          <div class="segmented" id="formulaModalTabs">
+            <button data-fsub="toan" class="active">Toán 12</button>
+            <button data-fsub="vat-li">Vật lí 12</button>
+            <button data-fsub="hoa">Hóa học 12</button>
+          </div>
+        </div>
         <button class="btn" onclick="closeModal('formulaModal')">Đóng</button>
       </div>
       <div class="modal-body" id="formulaBody"></div>
@@ -310,6 +332,10 @@
   <script src="data/math-catalog.js"></script>
   <script src="data/math-interactive.js"></script>
   <script src="data/math-formulas.js"></script>
+  <script src="data/physics-catalog.js"></script>
+  <script src="data/physics-interactive.js"></script>
+  <script src="data/physics-formulas.js"></script>
+  <script src="data/chem-formulas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
