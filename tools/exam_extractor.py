@@ -313,7 +313,7 @@ def parse_loigiaihay_exam(url: str):
             continue
 
         # ===== CASE 2: PHẦN II - TRẮC NGHIỆM ĐÚNG / SAI =====
-        tf_box = loigiai.select_one('.question-answer319') or qd.select_one('.container-3-5-checkbox')
+        tf_box = loigiai.select_one('.container-3-5-checkbox') or qd.select_one('.container-3-5-checkbox')
         if tf_box:
             q_title = qd.select_one('.question-title') or qd.select_one('.question-content-inner')
             q_html = sanitize_latex_and_html(q_title)
@@ -353,16 +353,19 @@ def parse_loigiaihay_exam(url: str):
             continue
 
         # ===== CASE 3: PHẦN III - TRẢ LỜI NGẮN =====
-        sol_inputs = loigiai.select('input[type="text"]')
+        sol_inputs = loigiai.select('input[type="text"], .question-answer319 input')
         short_ans = ''.join((inp.get('value') or '').strip() for inp in sol_inputs).strip()
         if not short_ans:
             lg_text = loigiai.get_text(' ', strip=True)
-            m_sa = re.search(r'Đáp\s*(?:án|số)\s*:?\s*(-?\d+(?:[.,]\d+)?)', lg_text, flags=re.I)
+            m_sa = re.search(r'Đáp\s*(?:án|số)(?:\s*đúng)?\s*(?:là)?\s*:?\s*(-?\d+(?:[.,]\d+)?)', lg_text, flags=re.I)
             if m_sa:
                 short_ans = m_sa.group(1)
         if short_ans:
-            q_content = qd.select_one('.question-content-inner') or qd.select_one('.question-content') or qd.select_one('.question-title')
-            q_html = sanitize_latex_and_html(q_content)
+            q_title_el = qd.select_one('.question-title')
+            q_inner_el = qd.select_one('.question-content-inner')
+            q_html = sanitize_latex_and_html(q_title_el) if q_title_el else ''
+            if len(BeautifulSoup(q_html, 'html.parser').get_text(strip=True)) < 8 and q_inner_el:
+                q_html = sanitize_latex_and_html(q_inner_el)
             if q_html:
                 norm_dot = short_ans.replace(',', '.')
                 norm_comma = short_ans.replace('.', ',')
@@ -401,10 +404,19 @@ MATH_SEEDS = [
 ]
 
 PHYSICS_SEEDS = [
-    # Lớp 12 (3 bộ sách KNTT, CTST, CD)
+    # Lớp 12 CT mới (3 bộ sách KNTT, CTST, CD)
     ('https://loigiaihay.com/de-thi-de-kiem-tra-vat-li-lop-12-ket-noi-tri-thuc-c1961.html', 'lop-12', 'gk1'),
     ('https://loigiaihay.com/de-thi-de-kiem-tra-vat-li-lop-12-chan-troi-sang-tao-c1962.html', 'lop-12', 'gk1'),
     ('https://loigiaihay.com/de-thi-de-kiem-tra-vat-li-lop-12-canh-dieu-c1963.html', 'lop-12', 'gk1'),
+    # Lớp 12 CT 2006 / 2k6 (GK1, CK1, GK2, CK2 — 40 câu TN chuẩn Bộ GD)
+    ('https://loigiaihay.com/de-kiem-tra-giua-hoc-ki-1-e20498.html', 'lop-12', 'gk1'),
+    ('https://loigiaihay.com/de-kiem-tra-hoc-ki-1-vat-li-12-co-ban-e10013.html', 'lop-12', 'ck1'),
+    ('https://loigiaihay.com/de-on-tap-hoc-ki-1-co-dap-an-va-loi-giai-e18632.html', 'lop-12', 'ck1'),
+    ('https://loigiaihay.com/de-thi-hoc-ki-1-cua-cac-truong-co-loi-giai-moi-nhat-e18633.html', 'lop-12', 'ck1'),
+    ('https://loigiaihay.com/de-kiem-tra-giua-hoc-ki-2-e20971.html', 'lop-12', 'gk2'),
+    ('https://loigiaihay.com/de-kiem-tra-hoc-ki-2-vat-li-12-co-ban-e10027.html', 'lop-12', 'ck2'),
+    ('https://loigiaihay.com/de-on-tap-hoc-ki-2-co-dap-an-va-loi-giai-e19200.html', 'lop-12', 'ck2'),
+    ('https://loigiaihay.com/de-thi-hoc-ki-2-cua-cac-truong-co-loi-giai-moi-nhat-e19213.html', 'lop-12', 'ck2'),
     # Tốt nghiệp THPT (Đề thật, Thi thử, Tham khảo)
     ('https://loigiaihay.com/de-thi-tot-nghiep-thpt-mon-li-c2204.html', 'tot-nghiep', 'thi-thu'),
     ('https://loigiaihay.com/de-thi-thpt-mon-vat-li-chinh-thuc-e38677.html', 'tot-nghiep', 'de-that'),

@@ -493,6 +493,55 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .q-text p:last-child { margin-bottom: 0; }
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 
+/* Page-Atlas Cropped Question Frame (0 broken math symbols, crisp textbook card) */
+.q-crop-frame {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  display: grid;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+[data-theme="dark"] .q-crop-frame {
+  border-color: #334155;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+.q-crop-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+.q-crop-loading {
+  padding: 28px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.options-compact {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.options-compact .opt {
+  justify-content: center;
+  align-items: center;
+  padding: 13px 10px;
+  font-weight: 700;
+}
+.tf-list-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .options-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tf-list-compact { grid-template-columns: 1fr; }
+}
+
 .options { display: grid; gap: 11px; }
 .opt {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;
