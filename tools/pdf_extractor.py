@@ -1408,6 +1408,119 @@ def _parse_solution_highlights(doc, start_page, shape, return_partial: bool = Fa
     return None
 
 
+def _parse_horizontal_matrix_pages(doc, start_page, ma_de, shape):
+    """
+    Strategy 1C: Đọc bảng đáp án Excel dạng ngang 'Đề\\câu | 1 | 2 | ... | 19' vắt qua 2-3 trang
+    (Trang sau tiếp tục '20 | 21 | ... | 40' không lặp lại cột Mã đề, giữ nguyên thứ tự dòng!).
+    Rất phổ biến ở đề Sở GD&ĐT Tiếng Anh / Toán / Lý / Hóa 2025-2026.
+    """
+    exp_m, exp_t, exp_s = shape
+    if exp_t > 0 or exp_s > 0:
+        return None  # Chỉ áp dụng cho bảng thuần MCQ (40 hoặc 50 câu)
+
+    def page_word_rows(page):
+        words = page.get_text('words')
+        if not words:
+            return []
+        words.sort(key=lambda w: (w[1], w[0]))
+        rows = []
+        for w in words:
+            ym = (w[1] + w[3]) / 2
+            if not rows or abs(ym - rows[-1]['ym']) > 4.5:
+                rows.append({'ym': ym, 'items': [((w[0] + w[2]) / 2, w[4])]})
+            else:
+                rows[-1]['items'].append(((w[0] + w[2]) / 2, w[4]))
+        for r in rows:
+            r['items'].sort(key=lambda it: it[0])
+        return rows
+
+    def find_qnum_header(rows, expect_start: int):
+        for ri, r in enumerate(rows):
+            nums = [(cx, int(t)) for cx, t in r['items'] if re.fullmatch(r'\d{1,2}', t)]
+            if len(nums) < 6:
+                continue
+            # Kiểm tra dãy số liên tiếp bắt đầu từ expect_start
+            seq = []
+            want = expect_start
+            for cx, val in nums:
+                if val == want:
+                    seq.append((cx, val))
+                    want += 1
+            if len(seq) >= 6:
+                return ri, seq
+        return None, None
+
+    for pi in range(start_page, len(doc)):
+        rows = page_word_rows(doc[pi])
+        h_ri, cols = find_qnum_header(rows, 1)
+        if h_ri is None:
+            continue
+
+        # Tìm dòng ứng với ma_de (hoặc dòng đầu tiên hợp lệ nếu không có ma_de)
+        target_offset = None
+        for off, rr in enumerate(rows[h_ri + 1:], 1):
+            if not rr['items']:
+                continue
+            first_tok = rr['items'][0][1].strip()
+            if ma_de and (first_tok == ma_de or first_tok.lstrip('0') == ma_de.lstrip('0')):
+                target_offset = off
+                break
+            if not ma_de and re.fullmatch(r'\d{3,4}', first_tok) and first_tok != '0000':
+                target_offset = off
+                break
+        if target_offset is None:
+            # Thử dòng offset 1 nếu là mã 0000 duy nhất
+            if len(rows) > h_ri + 1 and re.fullmatch(r'\d{3,4}', rows[h_ri + 1]['items'][0][1].strip()):
+                target_offset = 1
+            else:
+                continue
+
+        def extract_row_mcq(row_items, col_spec):
+            out = {}
+            xs = [cx for cx, _ in col_spec]
+            diffs = [xs[i + 1] - xs[i] for i in range(len(xs) - 1) if xs[i + 1] - xs[i] > 4]
+            tol = min(diffs) * 0.48 if diffs else 16.0
+            for cx, qn in col_spec:
+                best = None
+                best_d = 1e9
+                for ix, tok in row_items:
+                    d = abs(ix - cx)
+                    if d < best_d and d <= max(tol, 11.0):
+                        best_d = d
+                        best = tok.strip().upper()
+                if best and best in ('A', 'B', 'C', 'D'):
+                    out[qn] = 'ABCD'.index(best)
+            return out
+
+        mcq = extract_row_mcq(rows[h_ri + target_offset]['items'], cols)
+        next_q = max(cols, key=lambda x: x[1])[1] + 1
+
+        # Quét nối tiếp các trang sau (nếu bảng ngang bị ngắt sang trang pi+1, pi+2)
+        for pj in range(pi + 1, min(len(doc), pi + 4)):
+            if len(mcq) >= exp_m:
+                break
+            rows2 = page_word_rows(doc[pj])
+            h2_ri, cols2 = find_qnum_header(rows2, next_q)
+            if h2_ri is None:
+                continue
+            # Ưu tiên khớp lại ma_de nếu trang sau có lặp cột mã đề; nếu không thì dùng đúng target_offset!
+            pick_row = None
+            if ma_de:
+                for rr in rows2[h2_ri + 1:]:
+                    if rr['items'] and (rr['items'][0][1].strip() == ma_de or rr['items'][0][1].strip().lstrip('0') == ma_de.lstrip('0')):
+                        pick_row = rr
+                        break
+            if pick_row is None and h2_ri + target_offset < len(rows2):
+                pick_row = rows2[h2_ri + target_offset]
+            if pick_row:
+                mcq.update(extract_row_mcq(pick_row['items'], cols2))
+                next_q = max(cols2, key=lambda x: x[1])[1] + 1
+
+        if len(mcq) == exp_m and all(i in mcq for i in range(1, exp_m + 1)):
+            return ([mcq[i] for i in range(1, exp_m + 1)], [], [])
+    return None
+
+
 def parse_pdf_answers(doc, span_info, fallback_text: str = None):
     shape = span_info['shape']
     exp_m, exp_t, exp_s = shape
@@ -1431,6 +1544,11 @@ def parse_pdf_answers(doc, span_info, fallback_text: str = None):
         ans = _parse_word_grid_column(doc[pi], ma_de, shape)
         if ans:
             return ans
+
+    # 1C. Horizontal split matrix parser (bảng Đề\câu 1..19 / 20..40 vắt qua 2 trang Excel)
+    ans_h = _parse_horizontal_matrix_pages(doc, start_after, ma_de, shape)
+    if ans_h:
+        return ans_h
 
     # 2. Single-exam text parser (BẢNG ĐÁP ÁN 1 mã đề hoặc khối Mã đề [201])
     tail_text = '\n'.join(doc[pi].get_text('text') for pi in range(start_after, len(doc)))

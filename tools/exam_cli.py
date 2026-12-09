@@ -340,8 +340,8 @@ class BankManager:
             cat = sub_to_cat(sub_cat)
         bkey = (cat, sub_cat)
 
-        yr = year_hint if year_hint in (2024, 2025, 2026, 2027) else ee.detect_year(base_clean, source_url)
-        if yr not in (2024, 2025, 2026, 2027):
+        yr = year_hint if year_hint in (2023, 2024, 2025, 2026, 2027) else ee.detect_year(base_clean, source_url)
+        if yr not in (2023, 2024, 2025, 2026, 2027):
             yr = 2025
 
         markers = ec.find_exam_boundaries(doc) if len(doc) >= 10 else [(0, 0.0, '')]
@@ -654,21 +654,30 @@ CRAWL_SEEDS = {
     'english': {
         'gk1': [
             ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-giua-ki-1-tieng-anh-12/'),
+            ('Thi247', 'https://thi247.com/de-thi-tieng-anh-12/'),
+            ('ThuVienHocLieu', 'https://thuvienhoclieu.com/?s=de+thi+giua+ki+1+tieng+anh+12'),
         ],
         'ck1': [
             ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-cuoi-ki-1-tieng-anh-12/'),
+            ('ThuVienHocLieu', 'https://thuvienhoclieu.com/de-thi-hoc-ki-1-tieng-anh-12/'),
+            ('ThuVienHocLieu', 'https://thuvienhoclieu.com/?s=de+thi+cuoi+ki+1+tieng+anh+12'),
         ],
         'gk2': [
             ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-giua-ki-2-tieng-anh-12/'),
+            ('ThuVienHocLieu', 'https://thuvienhoclieu.com/?s=de+thi+giua+ki+2+tieng+anh+12'),
         ],
         'ck2': [
             ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-cuoi-ki-2-tieng-anh-12/'),
+            ('ThuVienHocLieu', 'https://thuvienhoclieu.com/?s=de+thi+cuoi+ki+2+tieng+anh+12'),
         ],
         'de-that': [
-            ('Thi247', 'https://thi247.com/de-thi-thu-tot-nghiep-thpt-mon-tieng-anh/'),
+            ('Thi247', 'https://thi247.com/chuyen-muc/de-thi-chinh-thuc-tot-nghiep-thpt/'),
         ],
         'thi-thu': [
             ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-khao-sat-chat-luong-tieng-anh-12/'),
+            ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-thpt-mon-tieng-anh/'),
+            ('Thi247', 'https://thi247.com/chuyen-muc/de-thi-thu-tieng-anh/'),
+            ('ThuVienHocLieu', 'https://thuvienhoclieu.com/de-thi-thu-tot-nghiep-thpt-mon-tieng-anh/'),
         ],
     },
 }
@@ -698,9 +707,9 @@ def crawl_thi247_sitemap(subject: str, max_sitemaps: int = 8):
                 if not re.search(subj_kw, ul):
                     continue
                 if any(b in ul for b in ['lop-10', 'lop-11', 'hoa-10', 'hoa-11', 'vat-ly-10', 'vat-ly-11', 'toan-10', 'toan-11', 'anh-10', 'anh-11',
-                                         'hoc-sinh-gioi', 'hsg', 'gdtx', 'chuyen-de', 'de-cuong', '2018', '2019', '2020', '2021', '2022', '2023-lan']):
+                                         'hoc-sinh-gioi', 'hsg', 'gdtx', 'chuyen-de', 'de-cuong', '2017', '2018', '2019', '2020', '2021']):
                     continue
-                if not re.search(r'202[4-7]|giua|cuoi|hoc-ki|hoc-ky|thi-thu|khao-sat|minh-hoa', ul):
+                if not re.search(r'202[2-7]|giua|cuoi|hoc-ki|hoc-ky|thi-thu|khao-sat|minh-hoa', ul):
                     continue
                 slug = u.rstrip('/').split('/')[-1].replace('-', ' ')
                 out.append(('Thi247', slug, u))
@@ -762,6 +771,11 @@ def xml_prescreen_docx(docx_bytes: bytes, subject: str) -> bool:
     try:
         z = zipfile.ZipFile(io.BytesIO(docx_bytes))
         txt = re.sub(r'<[^>]+>', ' ', z.read('word/document.xml').decode('utf-8', 'ignore'))
+        if subject == 'english':
+            if not re.search(r'ĐÁP\s+ÁN|HƯỚNG\s+DẪN\s+GIẢI|LỜI\s+GIẢI|ANSWER\s*KEY|\bKEY\b', txt, re.I):
+                return False
+            c_ok = len(re.findall(r'(?:Question|Câu)\s+(?:40|50)\s*[\.\:\)]', txt, re.I))
+            return c_ok > 0
         if not re.search(r'ĐÁP\s+ÁN|HƯỚNG\s+DẪN\s+GIẢI|LỜI\s+GIẢI', txt, re.I):
             return False
         if subject == 'math':
@@ -778,9 +792,22 @@ def xml_prescreen_docx(docx_bytes: bytes, subject: str) -> bool:
         return False
 
 
+def strict_classify_sub(title: str, default_cat: str, default_sub: str) -> str:
+    """Phân loại phân mục cực chuẩn: chỉ xếp vào de-that khi thật sự là đề chính thức / minh họa / tham khảo của Bộ GD."""
+    low = ee.strip_accents(title)
+    is_mock = bool(re.search(r'thi\s*thu|khao\s*sat|kscl|tap\s*huan|so\s*gd|truong\s*thpt|cum\s*|lien\s*truong|chuyen\s+', low))
+    is_real_bo = bool(re.search(r'chinh\s*thuc|minh\s*hoa|tham\s*khao|bo\s*gd', low)) and not is_mock
+    if is_real_bo and not re.search(r'giua\s*(?:hoc\s*)?k[iy]|cuoi\s*(?:hoc\s*)?k[iy]|hoc\s*k[iy]', low):
+        return 'de-that'
+    _, s = ee.classify_exam(title, default_cat, default_sub)
+    if s == 'de-that' and is_mock:
+        return 'thi-thu'
+    return s
+
+
 def cmd_stats(_args):
     print('\n====================================================================')
-    print('  THỐNG KÊ KHO ĐỀ CHUẨN BỘ GD&ĐT — 3 MÔN (0 TỐN TOKEN AI)')
+    print('  THỐNG KÊ KHO ĐỀ CHUẨN BỘ GD&ĐT — 4 MÔN (0 TỐN TOKEN AI)')
     print('====================================================================')
     grand_exams = 0
     grand_qs = 0
@@ -798,7 +825,7 @@ def cmd_stats(_args):
             cnt = bm.bucket_counts[(cat, sub)]
             mark = 'OK' if cnt >= 50 or sub == 'de-that' else f'thiếu {50 - cnt}'
             print(f'    - {cat:10s} / {sub:7s} : {cnt:3d} đề  ({mark})')
-    print(f'\n  TỔNG 3 MÔN (TOÁN + LÍ + HÓA): {grand_exams} đề | {grand_qs:,} câu hỏi | {grand_mb:.2f} MB WebP')
+    print(f'\n  TỔNG 4 MÔN (TOÁN + LÍ + HÓA + ANH): {grand_exams} đề | {grand_qs:,} câu hỏi | {grand_mb:.2f} MB WebP')
     print('  (+ 2 chuyên đề Hóa Polymer SGK Bài 12 & 13 = +226 câu lý thuyết)')
 
 
@@ -1004,7 +1031,7 @@ def cmd_crawl(args):
         for sub in target_subs:
             cat = sub_to_cat(sub)
             bkey = (cat, sub)
-            q_lim = 60 if sub == 'de-that' else max(args.target, 85 if sub == 'thi-thu' else args.target)
+            q_lim = 60 if sub == 'de-that' else max(args.target, 140 if sub == 'thi-thu' else args.target)
             if bm.bucket_counts[bkey] >= q_lim:
                 print(f'  [{sub:7s}] Đã đủ chỉ tiêu ({bm.bucket_counts[bkey]}/{q_lim}) -> Bỏ qua.')
                 continue
@@ -1053,8 +1080,8 @@ def cmd_crawl(args):
                         if not res or bm.bucket_counts[bkey] >= q_lim:
                             continue
                         src, disp_t, purl, raw = res
-                        # Tự phân loại chuẩn xác theo tiêu đề thật (tránh đề HK1 rơi nhầm vào thi-thu!)
-                        _, real_sub = ee.classify_exam(disp_t, cat, sub)
+                        # Tự phân loại chuẩn xác theo tiêu đề thật (tránh đề HK1 hoặc thi thử rơi nhầm mục!)
+                        real_sub = strict_classify_sub(disp_t, cat, sub)
                         if bm.bucket_counts[(sub_to_cat(real_sub), real_sub)] >= q_lim:
                             continue
                         st = bm.ingest_pdf_bytes(raw, disp_t, sub_hint=real_sub, source=src, source_url=purl, quota_limit=q_lim)
@@ -1062,34 +1089,35 @@ def cmd_crawl(args):
                             print(f'     +[{real_sub:7s} {bm.bucket_counts[(sub_to_cat(real_sub), real_sub)]:2d}/{q_lim}] +{st["added"]} đề [{src}] {beautify_title(disp_t)[:56]}', flush=True)
                             bm.save_index()
 
-            # Quét bổ sung các bài .docx ThuVienHocLieu (lịch sự 1 luồng) nếu mục vẫn chưa đủ
-            for src, ptitle, purl in tvhl_posts[:35]:
-                if bm.bucket_counts[bkey] >= q_lim:
-                    break
-                if purl in bm.seen_urls:
-                    continue
-                time.sleep(1.2)
-                resolved_t, furl = hm.resolve_post_to_pdf_url(purl, src)
-                if not furl:
-                    continue
-                try:
-                    rf = requests.get(furl, headers=HEADERS, timeout=30)
-                    if rf.status_code != 200 or len(rf.content) < 15000:
+            # Quét bổ sung các bài .docx ThuVienHocLieu (lịch sự 1 luồng) nếu mục vẫn chưa đủ và không bật --pdf-only
+            if not getattr(args, 'pdf_only', False):
+                for src, ptitle, purl in tvhl_posts[:35]:
+                    if bm.bucket_counts[bkey] >= q_lim:
+                        break
+                    if purl in bm.seen_urls:
                         continue
-                except Exception:
-                    continue
-                raw = rf.content
-                disp_t = resolved_t or ptitle
-                _, real_sub = ee.classify_exam(disp_t, cat, sub)
-                if raw[:4] == b'%PDF':
-                    st = bm.ingest_pdf_bytes(raw, disp_t, sub_hint=real_sub, source=src, source_url=purl, quota_limit=q_lim)
-                elif raw[:2] == b'PK' and xml_prescreen_docx(raw, subj):
-                    st = bm.ingest_docx_bytes(raw, disp_t, sub_hint=real_sub, source=src, source_url=purl, quota_limit=q_lim)
-                else:
-                    continue
-                if st['added'] > 0:
-                    print(f'     +[{real_sub:7s} {bm.bucket_counts[(sub_to_cat(real_sub), real_sub)]:2d}/{q_lim}] +{st["added"]} đề [{src}] {beautify_title(disp_t)[:56]}', flush=True)
-                    bm.save_index()
+                    time.sleep(1.2)
+                    resolved_t, furl = hm.resolve_post_to_pdf_url(purl, src)
+                    if not furl:
+                        continue
+                    try:
+                        rf = requests.get(furl, headers=HEADERS, timeout=30)
+                        if rf.status_code != 200 or len(rf.content) < 15000:
+                            continue
+                    except Exception:
+                        continue
+                    raw = rf.content
+                    disp_t = resolved_t or ptitle
+                    real_sub = strict_classify_sub(disp_t, cat, sub)
+                    if raw[:4] == b'%PDF':
+                        st = bm.ingest_pdf_bytes(raw, disp_t, sub_hint=real_sub, source=src, source_url=purl, quota_limit=q_lim)
+                    elif raw[:2] == b'PK' and xml_prescreen_docx(raw, subj):
+                        st = bm.ingest_docx_bytes(raw, disp_t, sub_hint=real_sub, source=src, source_url=purl, quota_limit=q_lim)
+                    else:
+                        continue
+                    if st['added'] > 0:
+                        print(f'     +[{real_sub:7s} {bm.bucket_counts[(sub_to_cat(real_sub), real_sub)]:2d}/{q_lim}] +{st["added"]} đề [{src}] {beautify_title(disp_t)[:56]}', flush=True)
+                        bm.save_index()
 
         ec.kill_stray_word()
         bm.save_index()
@@ -1132,6 +1160,7 @@ def main():
     p_cr.add_argument('--target', type=int, default=56, help='Số đề mục tiêu mỗi mục (mặc định 56)')
     p_cr.add_argument('--pages', type=int, default=5, help='Số trang quét mỗi nguồn (mặc định 5)')
     p_cr.add_argument('--skip-lgh', action='store_true', help='Bỏ qua nguồn LoiGiaiHay KaTeX')
+    p_cr.add_argument('--pdf-only', action='store_true', help='Chỉ quét nhanh nguồn PDF trực tiếp (bỏ qua chuyển đổi .docx Word)')
 
     args = ap.parse_args()
     dispatch = {
