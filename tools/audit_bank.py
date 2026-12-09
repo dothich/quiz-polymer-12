@@ -19,7 +19,7 @@ import sys
 import unicodedata
 from collections import Counter
 
-PROJECT_ROOT = r'D:\Users\dell\Downloads\Thuvuinho\quiz-polymer'
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def strip_accents(s: str) -> str:

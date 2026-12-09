@@ -667,7 +667,7 @@ def audit_output(out_root: str):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--subject', choices=['math', 'physics', 'all'], default='all')
-    ap.add_argument('--out', default=r'D:\Users\dell\Downloads\Thuvuinho\quiz-polymer\data\exams')
+    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'exams'))
     ap.add_argument('--audit', action='store_true')
     args = ap.parse_args()
     if args.audit:

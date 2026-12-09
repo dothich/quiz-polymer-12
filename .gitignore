@@ -1,0 +1,8 @@
+# Cache cục bộ và tệp tạm của bộ công cụ 0-token (không đẩy lên GitHub)
+tools/.cache/
+tools/inbox/
+tools/__pycache__/
+**/__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

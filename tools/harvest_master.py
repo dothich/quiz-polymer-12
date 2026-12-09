@@ -34,8 +34,9 @@ HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 }
 
-SCRATCH_DIR = r'C:\Users\dell\.gemini\antigravity\brain\f2f4fb77-69ad-458c-9196-1e57d631c65a\scratch'
-PROJECT_ROOT = r'D:\Users\dell\Downloads\Thuvuinho\quiz-polymer'
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRATCH_DIR = os.path.join(PROJECT_ROOT, 'tools', '.cache', 'catalogs')
+os.makedirs(SCRATCH_DIR, exist_ok=True)
 
 # Hạn mức mục tiêu cho từng mục (đảm bảo >= 50 đề mỗi mục chuẩn ma trận Bộ GD!)
 QUOTAS = {
