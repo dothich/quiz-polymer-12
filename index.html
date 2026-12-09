@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ôn Thi Lớp 12 — Toán • Vật Lí • Hóa Học (Chuẩn Bộ GD&amp;ĐT)</title>
+  <title>Ôn Thi Lớp 12 — Toán • Vật Lí • Hóa Học • Tiếng Anh (Chuẩn Bộ GD&amp;ĐT)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -30,6 +30,7 @@
           <button class="nav-sub-btn" data-nav="toan">Toán 12</button>
           <button class="nav-sub-btn" data-nav="vat-li">Vật lí 12</button>
           <button class="nav-sub-btn" data-nav="hoa">Hóa học 12</button>
+          <button class="nav-sub-btn" data-nav="anh">Tiếng Anh 12</button>
         </nav>
       </div>
 
@@ -67,33 +68,46 @@
     <section class="portal-hero">
       <div>
         <h1>Cổng Ôn Thi Trắc Nghiệm Lớp 12</h1>
-        <p>Đề thi tương tác 100% đúng <strong>ma trận Bộ GD&amp;ĐT</strong> (Toán • Vật lí • Hóa học), không lỗi công thức, lưu sẵn đáp án &amp; chấm điểm tự động ngay khi nộp bài.</p>
+        <p>Đề thi tương tác 100% đúng <strong>ma trận Bộ GD&amp;ĐT</strong> (Toán • Vật lí • Hóa học • Tiếng Anh) &amp; <strong>Bài làm đặc biệt</strong>, không lỗi công thức, chấm điểm tự động ngay khi nộp bài.</p>
         <div class="search-box">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="portalSearch" placeholder="Tìm nhanh tên đề, tỉnh thành, Sở GD trên cả 3 môn (VD: Hà Nội, Nghệ An, Giữa kì 1)..." />
+          <input type="text" id="portalSearch" placeholder="Tìm nhanh tên đề, tỉnh thành, Empire Team trên cả 4 môn (VD: Hà Nội, Ninh Bình, Empire)..." />
         </div>
       </div>
       <div class="hero-kpi-grid">
-        <div class="hero-kpi"><b>3</b><span>Môn đang mở</span></div>
-        <div class="hero-kpi"><b id="kpiTotalExams">542</b><span>Đề tương tác</span></div>
-        <div class="hero-kpi"><b id="kpiTotalQs">16.316</b><span>Câu có đáp án</span></div>
+        <div class="hero-kpi"><b id="kpiSubjects">4</b><span>Môn đang mở</span></div>
+        <div class="hero-kpi"><b id="kpiTotalExams">607</b><span>Đề tương tác</span></div>
+        <div class="hero-kpi"><b id="kpiTotalQs">19.128</b><span>Câu có đáp án</span></div>
         <div class="hero-kpi"><b id="kpiDoneExams">0</b><span>Đề đã làm</span></div>
       </div>
     </section>
 
     <div id="portalSearchResults" class="hidden" style="margin-bottom:26px;">
       <div class="section-head">
-        <div class="section-title"><span class="section-bar"></span>Kết quả tìm kiếm nhanh (3 môn)</div>
+        <div class="section-title"><span class="section-bar"></span>Kết quả tìm kiếm nhanh (4 môn)</div>
         <span id="portalSearchCount" class="muted-count"></span>
       </div>
       <div class="exam-grid-3" id="portalSearchGrid"></div>
     </div>
 
-    <!-- 3 Môn Chính Đang Mở (kèm lối tắt vào thẳng từng kỳ) -->
+    <!-- 4 Môn Chính Đang Mở (lưới 2x2 cân đối + lối tắt từng kỳ) -->
     <div class="section-head">
       <div class="section-title"><span class="section-bar"></span>Chọn môn ôn tập — Vào thẳng từng kỳ</div>
     </div>
     <div class="active-subject-grid" id="activeSubjectGrid"></div>
+
+    <!-- Mục Bài làm đặc biệt (Bộ đề tuyển chọn Empire Team & Đề độc quyền) -->
+    <section class="special-showcase" id="portalSpecialSection">
+      <div class="section-head" style="margin-bottom:12px;">
+        <div class="section-title">
+          <span class="section-bar" style="background:linear-gradient(180deg,#f59e0b,#db2777);"></span>
+          ★ Bài làm đặc biệt — Bộ đề tuyển chọn (Empire Team)
+        </div>
+        <div class="special-filter-pills" id="specialFilterPills"></div>
+      </div>
+      <p class="special-sub">Đề tuyển chọn có lời giải chi tiết từng câu, hình vẽ sắc nét &amp; khung bài đọc Tiếng Anh tích hợp — chọn 1 chạm vào làm ngay.</p>
+      <div class="exam-grid-3" id="portalSpecialGrid"></div>
+    </section>
 
     <!-- Luyện nhanh 1 chạm -->
     <div class="section-head" style="margin-top:28px;">
@@ -266,6 +280,7 @@
             <button data-fsub="toan" class="active">Toán 12</button>
             <button data-fsub="vat-li">Vật lí 12</button>
             <button data-fsub="hoa">Hóa học 12</button>
+            <button data-fsub="anh">Tiếng Anh 12</button>
           </div>
         </div>
         <button class="btn" onclick="closeModal('formulaModal')">Đóng</button>
@@ -294,9 +309,11 @@
   <script src="data/exams/math-index.js"></script>
   <script src="data/exams/physics-index.js"></script>
   <script src="data/exams/chemistry-index.js"></script>
+  <script src="data/exams/english-index.js"></script>
   <script src="data/math-formulas.js"></script>
   <script src="data/physics-formulas.js"></script>
   <script src="data/chem-formulas.js"></script>
+  <script src="data/english-formulas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

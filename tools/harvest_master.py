@@ -52,8 +52,9 @@ QUOTAS = {
 def is_valid_moet_shape(subject: str, mcq: int, tf: int, sa: int) -> bool:
     if subject == 'math':
         return (mcq, tf, sa) in ((12, 4, 6), (50, 0, 0))
-    else:
-        return (mcq, tf, sa) in ((18, 4, 6), (40, 0, 0))
+    if subject == 'english':
+        return (mcq, tf, sa) in ((40, 0, 0), (50, 0, 0))
+    return (mcq, tf, sa) in ((18, 4, 6), (40, 0, 0))
 
 
 def normalize_title_key(title: str) -> str:

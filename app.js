@@ -198,16 +198,18 @@ const CHEM_LESSONS = [
 ];
 
 const SOON_SUBJECTS = [
-  { name: 'Tiếng Anh 12', note: 'Đọc hiểu • Ngữ pháp 2025' },
   { name: 'Ngữ văn 12', note: 'Đọc hiểu • Nghị luận' },
   { name: 'Đánh giá năng lực', note: 'ĐHQG HN & TP.HCM' }
 ];
 
-// ==================== UNIFIED 3-SUBJECT CONFIG & STATE ====================
+// ==================== UNIFIED 4-SUBJECT CONFIG & STATE ====================
+const ACTIVE_SUBJECT_KEYS = ['toan', 'vat-li', 'hoa', 'anh'];
 let currentView = 'portal'; // 'portal' | 'hub' | 'quiz'
-let hubSubject = 'toan';    // 'toan' | 'vat-li' | 'hoa'
+let hubSubject = 'toan';    // 'toan' | 'vat-li' | 'hoa' | 'anh'
 let activeChemLesson = 'b12';
 let activeFormulaModalSub = 'toan';
+let portalSpecialFilter = 'all';
+let passageCollapsed = false;
 const EXAM_CACHE = {};
 
 function getHubConfig(subKey = hubSubject) {
@@ -219,6 +221,7 @@ function getHubConfig(subKey = hubSubject) {
       bannerCls: 'theme-physics',
       examType: 'physics-moet',
       defaultTl: 50,
+      formulaTabLabel: 'Sổ tay Công thức',
       matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50 phút) & CT cũ 2006 (40 TN)',
       catalog: window.PHYSICS_EXAMS_INDEX || [],
       formulas: window.PHYSICS_FORMULAS || []
@@ -232,9 +235,24 @@ function getHubConfig(subKey = hubSubject) {
       bannerCls: 'theme-chem',
       examType: 'chemistry-moet',
       defaultTl: 50,
+      formulaTabLabel: 'Sổ tay Công thức',
       matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50 phút) & Chuyên đề Polymer SGK',
       catalog: window.CHEMISTRY_EXAMS_INDEX || [],
       formulas: window.CHEM_FORMULAS || []
+    };
+  }
+  if (subKey === 'anh') {
+    return {
+      key: 'anh', folder: 'english', name: 'Tiếng Anh 12',
+      shortName: 'Tiếng Anh 12',
+      gradient: 'linear-gradient(135deg, #db2777, #9333ea)',
+      bannerCls: 'theme-english',
+      examType: 'english-moet',
+      defaultTl: 50,
+      formulaTabLabel: 'Sổ tay Ngữ pháp',
+      matrixDesc: 'GDPT 2018 (40 TN Đọc điền • Sắp xếp • Đọc hiểu • 50 phút) & CT cũ 2006 (50 TN)',
+      catalog: window.ENGLISH_EXAMS_INDEX || [],
+      formulas: window.ENGLISH_FORMULAS || []
     };
   }
   return {
@@ -244,6 +262,7 @@ function getHubConfig(subKey = hubSubject) {
     bannerCls: '',
     examType: 'math-moet',
     defaultTl: 90,
+    formulaTabLabel: 'Sổ tay Công thức',
     matrixDesc: 'GDPT 2018 (12 TN • 4 Đ/S • 6 TLN • 90 phút) & CT cũ 2006 (50 TN)',
     catalog: window.MATH_EXAMS_INDEX || [],
     formulas: window.MATH_FORMULAS || []
@@ -254,7 +273,11 @@ function renderFormulaCardsHtml(formulas) {
   return (formulas || []).map(sec => `
     <div class="formula-card">
       <h4>${sec.title}</h4>
-      ${sec.items.map(it => `<div class="formula-row"><span class="formula-name">${it.name}</span><div>$$${it.latex}$$</div></div>`).join('')}
+      ${sec.items.map(it => `
+        <div class="formula-row">
+          <span class="formula-name">${it.name}</span>
+          ${it.html ? `<div class="eng-formula-html">${it.html}</div>` : `<div>$$${it.latex}$$</div>`}
+        </div>`).join('')}
     </div>
   `).join('');
 }
@@ -314,12 +337,24 @@ function showPortal() { renderPortal(document.getElementById('portalSearch').val
 function jumpToSubject(subKey, cat = 'lop-12', sub = 'gk1') {
   hubSubject = subKey;
   const cfg = getHubConfig(subKey);
-  // Nếu vào Hóa học mà mục lop-12/gk1 chưa có đề nhưng có thi-thu hoặc polymer thì chọn thông minh
-  if (cat === 'lop-12' && cfg.catalog.length === 0 && subKey === 'hoa') {
-    hubState.cat = 'polymer';
+  if (cat === 'lop-12' && !cfg.catalog.some(x => x.c === 'lop-12')) {
+    if (cfg.catalog.some(x => x.c === 'dac-biet')) {
+      hubState.cat = 'dac-biet';
+      hubState.sub = 'empire';
+    } else if (cfg.catalog.some(x => x.c === 'tot-nghiep')) {
+      hubState.cat = 'tot-nghiep';
+      hubState.sub = 'thi-thu';
+    } else if (subKey === 'hoa') {
+      hubState.cat = 'polymer';
+    }
   } else {
     hubState.cat = cat;
-    hubState.sub = sub;
+    if (cat === 'lop-12' && !cfg.catalog.some(x => x.c === 'lop-12' && x.s === sub)) {
+      const firstSub = (SUBTABS['lop-12'] || []).find(s => cfg.catalog.some(x => x.c === 'lop-12' && x.s === s.id));
+      hubState.sub = firstSub ? firstSub.id : sub;
+    } else {
+      hubState.sub = sub;
+    }
   }
   hubState.page = 1;
   hubState.province = 'all';
@@ -329,20 +364,50 @@ function jumpToSubject(subKey, cat = 'lop-12', sub = 'gk1') {
   setView('hub');
 }
 
+function setPortalSpecialFilter(subKey) {
+  portalSpecialFilter = subKey;
+  renderPortalSpecialSection();
+}
+
+function renderPortalSpecialSection() {
+  const cfgs = ACTIVE_SUBJECT_KEYS.map(k => getHubConfig(k));
+  const allSp = cfgs.flatMap(c => c.catalog.filter(x => x.c === 'dac-biet').map(x => ({ ...x, _sub: c.key, _subName: c.shortName })));
+  const sec = document.getElementById('portalSpecialSection');
+  if (!allSp.length) { sec.classList.add('hidden'); return; }
+  sec.classList.remove('hidden');
+
+  const subCounts = { all: allSp.length };
+  ACTIVE_SUBJECT_KEYS.forEach(k => { subCounts[k] = allSp.filter(x => x._sub === k).length; });
+  const tabs = [
+    { k: 'all', label: `Tất cả (${subCounts.all})` },
+    ...cfgs.filter(c => subCounts[c.key] > 0).map(c => ({ k: c.key, label: `${c.shortName} (${subCounts[c.key]})` }))
+  ];
+  if (!tabs.some(t => t.k === portalSpecialFilter)) portalSpecialFilter = 'all';
+
+  document.getElementById('specialFilterPills').innerHTML = tabs.map(t =>
+    `<button class="f-chip ${t.k === portalSpecialFilter ? 'active' : ''}" onclick="setPortalSpecialFilter('${t.k}')">${t.label}</button>`
+  ).join('');
+
+  const shown = portalSpecialFilter === 'all' ? allSp : allSp.filter(x => x._sub === portalSpecialFilter);
+  document.getElementById('portalSpecialGrid').innerHTML = shown.map((m, i) => renderExamCard(m, m._sub, i + 1, true)).join('');
+}
+
 // ==================== 1. PORTAL RENDER (CLEAN & ACTIONABLE) ====================
 function renderPortal(query = '') {
   const q = query.trim().toLowerCase();
   const doneMap = Store.getDoneMap();
-  const cfgs = ['toan', 'vat-li', 'hoa'].map(k => getHubConfig(k));
+  const cfgs = ACTIVE_SUBJECT_KEYS.map(k => getHubConfig(k));
   const totalExams = cfgs.reduce((acc, c) => acc + c.catalog.length, 0) + 2;
   const totalQs = cfgs.reduce((acc, c) => acc + c.catalog.reduce((a, b) => a + b.n, 0), 0) + 226;
   const doneCnt = Object.keys(doneMap).length;
 
+  const kpiSub = document.getElementById('kpiSubjects');
+  if (kpiSub) kpiSub.textContent = String(ACTIVE_SUBJECT_KEYS.length);
   document.getElementById('kpiTotalExams').textContent = totalExams.toLocaleString('vi-VN');
   document.getElementById('kpiTotalQs').textContent = totalQs.toLocaleString('vi-VN');
   document.getElementById('kpiDoneExams').textContent = doneCnt.toLocaleString('vi-VN');
 
-  // Global search across ALL 3 subjects
+  // Global search across ALL 4 subjects
   const resWrap = document.getElementById('portalSearchResults');
   if (q.length >= 2) {
     const allCat = cfgs.flatMap(c => c.catalog.map(x => ({ ...x, _sub: c.key, _subName: c.shortName })));
@@ -356,13 +421,14 @@ function renderPortal(query = '') {
     } else resWrap.classList.add('hidden');
   } else resWrap.classList.add('hidden');
 
-  // 3 Featured Active Subject Cards with Quick-Jump Pills
+  // 4 Featured Active Subject Cards (2x2) with Quick-Jump Pills
   document.getElementById('activeSubjectGrid').innerHTML = cfgs.map(c => {
     const cntTotal = c.catalog.length;
     const qTotal = c.catalog.reduce((a, b) => a + b.n, 0) + (c.key === 'hoa' ? 226 : 0);
     const doneSub = c.catalog.filter(x => doneMap[x.id]).length;
     const pct = cntTotal ? Math.round((doneSub / cntTotal) * 100) : 0;
     const cntOf = (cat, sub) => c.catalog.filter(x => x.c === cat && x.s === sub).length;
+    const spCnt = c.catalog.filter(x => x.c === 'dac-biet').length;
 
     const pills = [
       { label: 'Giữa HK1', cat: 'lop-12', sub: 'gk1', n: cntOf('lop-12', 'gk1') },
@@ -373,11 +439,14 @@ function renderPortal(query = '') {
       { label: 'Đề Bộ GD', cat: 'tot-nghiep', sub: 'de-that', n: cntOf('tot-nghiep', 'de-that') },
     ].filter(p => p.n > 0);
 
-    const pillsHtml = pills.map(p =>
+    const spPillHtml = spCnt > 0
+      ? `<button class="qj-pill special-pill" onclick="jumpToSubject('${c.key}','dac-biet','empire')">★ Đặc biệt<span>${spCnt}</span></button>`
+      : '';
+    const pillsHtml = spPillHtml + pills.map(p =>
       `<button class="qj-pill" onclick="jumpToSubject('${c.key}','${p.cat}','${p.sub}')">${p.label}<span>${p.n}</span></button>`
     ).join('') + (c.key === 'hoa'
       ? `<button class="qj-pill" onclick="jumpToSubject('hoa','polymer','b12')">Polymer SGK<span>2 bài</span></button>`
-      : '') + `<button class="qj-pill" onclick="jumpToSubject('${c.key}','formulas','')">Công thức</button>`;
+      : '') + `<button class="qj-pill" onclick="jumpToSubject('${c.key}','formulas','')">${c.key === 'anh' ? 'Ngữ pháp' : 'Công thức'}</button>`;
 
     return `
       <div class="sub-portal-card">
@@ -405,11 +474,14 @@ function renderPortal(query = '') {
       </div>`;
   }).join('');
 
-  // Quick 1-click picks (1 Toán + 1 Vật lí + 1 Hóa học)
-  const pickTop = idx => idx.find(x => x.s === 'de-that' && x.cur === '2018') || idx.find(x => x.cur === '2018') || idx[0];
+  renderPortalSpecialSection();
+
+  // Quick 1-click picks (1 Toán + 1 Vật lí + 1 Hóa học + 1 Tiếng Anh)
+  const pickTop = idx => idx.find(x => x.s === 'de-that' && x.cur === '2018') || idx.find(x => x.c !== 'dac-biet' && x.cur === '2018') || idx[0];
   const topMath = pickTop(window.MATH_EXAMS_INDEX || []);
   const topPhys = pickTop(window.PHYSICS_EXAMS_INDEX || []);
   const topChem = pickTop(window.CHEMISTRY_EXAMS_INDEX || []);
+  const topEng = pickTop(window.ENGLISH_EXAMS_INDEX || []);
 
   const quickCards = [
     topMath ? `<div class="exam-card">
@@ -444,17 +516,18 @@ function renderPortal(query = '') {
         <button class="btn btn-sm" onclick="startChemExam('b12','b12-quick')">Polymer 15p</button>
         <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('hoa','${topChem.id}')">Làm ngay →</button>
       </div>
-    </div>` : `<div class="exam-card">
+    </div>` : '',
+    topEng ? `<div class="exam-card">
       <div>
-        <div class="exam-tags"><span class="tag tag-green">Hóa học 12 • Polymer</span><span class="tag tag-amber">12 TN + 2 Đ/S</span></div>
-        <h3>Đề Luyện Nhanh Polymer 15 Phút (Bài 12 &amp; Bài 13)</h3>
-        <p class="exam-desc">Ôn nhanh 14 câu lý thuyết có giải thích chi tiết từng ý.</p>
+        <div class="exam-tags"><span class="tag tag-rose">Tiếng Anh 12</span><span class="tag tag-purple">${topEng.mcq} TN • ${topEng.tl} phút</span></div>
+        <h3>${topEng.t}</h3>
+        <p class="exam-desc">Chuẩn Bộ GD&amp;ĐT 50 phút — tích hợp khung bài đọc &amp; chấm điểm tự động.</p>
       </div>
       <div class="exam-foot">
-        <button class="btn btn-sm" onclick="startChemExam('b12','b12-quick')">Bài 12 →</button>
-        <button class="btn btn-primary btn-sm" onclick="startChemExam('b13','b13-quick')">Bài 13 →</button>
+        <span class="best-score">${Store.getBest(topEng.id) ? `Cao nhất: ${Store.getBest(topEng.id)}/10` : 'Chưa làm'}</span>
+        <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('anh','${topEng.id}')">Làm ngay →</button>
       </div>
-    </div>`
+    </div>` : ''
   ].filter(Boolean);
   document.getElementById('portalQuickGrid').innerHTML = quickCards.join('');
 
@@ -465,7 +538,7 @@ function renderPortal(query = '') {
   `;
 }
 
-// ==================== 2. UNIFIED 3-SUBJECT HUB ====================
+// ==================== 2. UNIFIED 4-SUBJECT HUB ====================
 const SUBTABS = {
   'lop-12': [
     { id: 'gk1', label: 'Giữa kì 1' },
@@ -476,6 +549,9 @@ const SUBTABS = {
   'tot-nghiep': [
     { id: 'de-that', label: 'Đề Thi Thật & Minh Họa' },
     { id: 'thi-thu', label: 'Đề Thi Thử Các Tỉnh' }
+  ],
+  'dac-biet': [
+    { id: 'empire', label: '★ Bộ đề Empire Team & Tuyển chọn' }
   ]
 };
 
@@ -498,16 +574,18 @@ function renderHub() {
   // Main tabs
   const lop12Cnt = catalog.filter(x => x.c === 'lop-12').length;
   const tnCnt = catalog.filter(x => x.c === 'tot-nghiep').length;
+  const spCnt = catalog.filter(x => x.c === 'dac-biet').length;
   const mainTabs = [
     { id: 'lop-12', label: 'Kiểm tra Lớp 12', cnt: lop12Cnt },
     { id: 'tot-nghiep', label: 'Tốt nghiệp THPT', cnt: tnCnt },
+    { id: 'dac-biet', label: '★ Bài làm đặc biệt', cnt: spCnt, special: true },
     ...(cfg.key === 'hoa' ? [{ id: 'polymer', label: 'Chuyên đề Polymer SGK', cnt: 2 }] : []),
-    { id: 'formulas', label: 'Sổ tay Công thức', cnt: (cfg.formulas || []).length }
+    { id: 'formulas', label: cfg.formulaTabLabel || 'Sổ tay Công thức', cnt: (cfg.formulas || []).length }
   ];
   if (!mainTabs.some(t => t.id === hubState.cat)) hubState.cat = mainTabs[0].id;
 
   document.getElementById('mathMainTabs').innerHTML = mainTabs.map(t => `
-    <button class="hub-main-btn ${t.id === hubState.cat ? 'active' : ''}" onclick="selectHubMain('${t.id}')">
+    <button class="hub-main-btn ${t.special ? 'special-tab ' : ''}${t.id === hubState.cat ? 'active' : ''}" onclick="selectHubMain('${t.id}')">
       <span>${t.label}</span><span class="hub-main-cnt">${t.cnt}</span>
     </button>
   `).join('');
@@ -543,9 +621,9 @@ function renderHub() {
   const provSel = document.getElementById('mProvince');
   const regSel = document.getElementById('mRegion');
   const provs = [...new Set(catalog
-    .filter(x => x.c === hubState.cat && x.s === hubState.sub && (hubState.region === 'all' || x.r === hubState.region) && x.p && x.p !== 'Toàn quốc' && x.p !== 'Bộ GD&ĐT')
+    .filter(x => x.c === hubState.cat && x.s === hubState.sub && (hubState.region === 'all' || x.r === hubState.region) && x.p && x.p !== 'Toàn quốc' && x.p !== 'Bộ GD&ĐT' && x.p !== 'Empire Team')
     .map(x => x.p))].sort((a, b) => a.localeCompare(b, 'vi'));
-  const hasGeo = hubState.sub !== 'de-that' && provs.length > 0;
+  const hasGeo = hubState.sub !== 'de-that' && hubState.cat !== 'dac-biet' && provs.length > 0;
   regSel.classList.toggle('hidden', !hasGeo);
   provSel.classList.toggle('hidden', !hasGeo);
   const prevProv = hubState.province;
@@ -603,20 +681,26 @@ function renderExamCard(item, subKey, seqNum, showSubBadge = false) {
   const saved = !!Store.getBookmarks()[item.id];
   const done = Store.getDoneMap()[item.id];
   const best = Store.getBest(item.id);
-  const subLabel = subKey === 'vat-li' ? 'Vật lí 12' : subKey === 'hoa' ? 'Hóa 12' : 'Toán 12';
+  const subLabelMap = { toan: 'Toán 12', 'vat-li': 'Vật lí 12', hoa: 'Hóa 12', anh: 'Tiếng Anh 12' };
+  const subClsMap = { toan: 'tag-blue', 'vat-li': 'tag-amber', hoa: 'tag-green', anh: 'tag-rose' };
+  const subLabel = subLabelMap[subKey] || 'Toán 12';
+  const subCls = subClsMap[subKey] || 'tag-blue';
+  const isSpecial = item.c === 'dac-biet';
   const curTag = item.cur === '2018'
     ? '<span class="tag tag-purple">2018</span>'
     : '<span class="tag tag-amber">2006</span>';
-  const soTag = item.so ? '<span class="tag tag-green">Sở GD</span>' : '';
+  const soTag = isSpecial
+    ? '<span class="tag tag-amber">★ Đặc biệt</span>'
+    : (item.so ? '<span class="tag tag-green">Sở GD</span>' : '');
   const partsDesc = [item.mcq ? `${item.mcq} TN` : '', item.tf ? `${item.tf} Đ/S` : '', item.sa ? `${item.sa} TLN` : ''].filter(Boolean).join(' • ');
-  const provText = (item.p && item.p !== 'Toàn quốc') ? item.p : '';
+  const provText = (item.p && item.p !== 'Toàn quốc' && item.p !== 'Empire Team') ? item.p : '';
 
   return `
-    <div class="exam-card">
+    <div class="exam-card ${isSpecial ? 'special-card' : ''}">
       <div>
         <div class="exam-top-row">
           <div class="exam-tags">
-            ${showSubBadge ? `<span class="tag tag-blue">${subLabel}</span>` : `<span class="tag tag-blue">#${String(seqNum).padStart(2, '0')} • ${item.y}</span>`}
+            ${showSubBadge ? `<span class="tag ${subCls}">${subLabel}</span>` : `<span class="tag tag-blue">#${String(seqNum).padStart(2, '0')} • ${item.y}</span>`}
             ${curTag}${soTag}
           </div>
           <button class="btn-star ${saved ? 'saved' : ''}" onclick="toggleExamStar('${item.id}')" title="Lưu đề yêu thích">★</button>
@@ -836,6 +920,7 @@ function launchInteractiveQuiz(cfg) {
   quizState.submitted = false;
   quizState.seconds = 0;
   quizState.limitSeconds = (cfg.timeLimit || 90) * 60;
+  passageCollapsed = false;
 
   const examModeBtn = document.querySelector('#modeSwitch button[data-mode="exam"]');
   if (examModeBtn) examModeBtn.textContent = `Phòng thi ${cfg.timeLimit || 90}p`;
@@ -902,9 +987,43 @@ function renderQuestion() {
   const keyId = q.uid;
   const isFlagged = !!quizState.flags[keyId];
   const isCropped = !!(q.crops && q.crops.length && quizState.exam?.pages);
+  const hasPassageText = !!q.passage;
+  const hasPassageCrops = !!(q.passageCrops && q.passageCrops.length && quizState.exam?.pages);
   const lvlText = q.level === 'nhan-biet' ? 'Nhận biết' : q.level === 'van-dung' ? 'Vận dụng' : 'Chuẩn Bộ GD';
-  const typeText = q.qType === 'tf' ? 'Phần II: Đúng / Sai' : q.qType === 'short' ? 'Phần III: Trả lời ngắn' : 'Phần I: 4 lựa chọn';
+  const typeText = q.partLabel ? q.partLabel : (q.qType === 'tf' ? 'Phần II: Đúng / Sai' : q.qType === 'short' ? 'Phần III: Trả lời ngắn' : 'Phần I: 4 lựa chọn');
   const imgHtml = q.image ? `<div class="q-img-wrap"><img src="${q.image}" alt="Hình minh họa" loading="lazy"></div>` : '';
+
+  // Reading / Cloze Passage Box (for English exams — both HTML text & cropped PDF passages)
+  let passageHtml = '';
+  if (hasPassageText || hasPassageCrops) {
+    let pInner = '';
+    if (hasPassageText) {
+      const qNumMatch = String(q.uid || '').match(/(\d+)$/);
+      const activeNum = qNumMatch ? qNumMatch[1] : String(quizState.currentIdx + 1);
+      const highlighted = q.passage.replace(
+        new RegExp(`<b>\\(${activeNum}\\)\\s*_+</b>`, 'g'),
+        `<mark class="blank-active">(${activeNum}) ______</mark>`
+      );
+      pInner = `
+        <div class="passage-body ${passageCollapsed ? 'collapsed' : ''}" id="passageContent">
+          ${q.passageInstr ? `<div class="passage-instr">${q.passageInstr}</div>` : ''}
+          ${highlighted}
+        </div>`;
+    } else {
+      pInner = `<div class="passage-crops-wrap ${passageCollapsed ? 'collapsed' : ''}" id="passageCropFrame"></div>`;
+    }
+    passageHtml = `
+      <div class="passage-box">
+        <div class="passage-head">
+          <div>
+            ${q.partLabel ? `<div class="passage-part">${q.partLabel}</div>` : ''}
+            ${q.passageTitle ? `<div class="passage-title">${q.passageTitle}</div>` : '<div class="passage-title">Đoạn văn đọc hiểu / điền từ</div>'}
+          </div>
+          <button class="btn btn-sm" id="btnTogglePassage">${passageCollapsed ? 'Mở bài đọc ▾' : 'Thu gọn ▴'}</button>
+        </div>
+        ${pInner}
+      </div>`;
+  }
 
   let bodyHtml = '';
   if (q.qType === 'mcq') {
@@ -987,6 +1106,7 @@ function renderQuestion() {
       </div>
       <button class="btn btn-flag ${isFlagged ? 'flagged' : ''}" id="btnFlag">${isFlagged ? 'Đã đánh dấu' : 'Đánh dấu xem lại'}</button>
     </div>
+    ${passageHtml}
     ${questionContentHtml}
     ${bodyHtml}
     <div class="q-footer">
@@ -995,7 +1115,17 @@ function renderQuestion() {
     </div>
   `;
 
+  if (hasPassageCrops) renderCropSlicesInto(document.getElementById('passageCropFrame'), quizState.exam.pages, q.passageCrops);
   if (isCropped) renderCropSlicesInto(document.getElementById('qCropFrame'), quizState.exam.pages, q.crops);
+  const tglBtn = document.getElementById('btnTogglePassage');
+  if (tglBtn) {
+    tglBtn.addEventListener('click', () => {
+      passageCollapsed = !passageCollapsed;
+      const el = document.getElementById('passageContent') || document.getElementById('passageCropFrame');
+      if (el) el.classList.toggle('collapsed', passageCollapsed);
+      tglBtn.textContent = passageCollapsed ? 'Mở bài đọc ▾' : 'Thu gọn ▴';
+    });
+  }
   renderMathIn(card);
 
   card.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
@@ -1032,6 +1162,9 @@ function renderQuestion() {
 
 function goTo(idx) {
   if (idx < 0 || idx >= quizState.questions.length) return;
+  const prevG = quizState.questions[quizState.currentIdx]?.passageGroup;
+  const nextG = quizState.questions[idx]?.passageGroup;
+  if (nextG && nextG !== prevG) passageCollapsed = false;
   quizState.currentIdx = idx;
   renderQuiz();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1086,7 +1219,8 @@ function submitQuiz() {
   const tfTable = [0, 0.1, 0.25, 0.5, 1.0];
   const isMathMoet = quizState.exam.type === 'math-moet';
   const isSciMoet = quizState.exam.type === 'physics-moet' || quizState.exam.type === 'chemistry-moet';
-  const isMoet = isMathMoet || isSciMoet;
+  const isEngMoet = quizState.exam.type === 'english-moet';
+  const isMoet = isMathMoet || isSciMoet || isEngMoet;
   let pts = 0, maxPts = 0, correct = 0, wrong = 0;
 
   quizState.questions.forEach(q => {
@@ -1135,12 +1269,13 @@ function renderFormulasModal(subKey = null) {
   else if (currentView === 'hub') activeFormulaModalSub = hubSubject;
   else if (currentView === 'quiz' && quizState.exam) {
     activeFormulaModalSub = quizState.exam.subject.includes('Hóa') ? 'hoa'
-      : quizState.exam.subject.includes('Vật lí') ? 'vat-li' : 'toan';
+      : quizState.exam.subject.includes('Vật lí') ? 'vat-li'
+      : quizState.exam.subject.includes('Tiếng Anh') ? 'anh' : 'toan';
   }
   document.querySelectorAll('#formulaModalTabs button').forEach(b => {
     b.classList.toggle('active', b.dataset.fsub === activeFormulaModalSub);
   });
-  const map = { toan: window.MATH_FORMULAS, 'vat-li': window.PHYSICS_FORMULAS, hoa: window.CHEM_FORMULAS };
+  const map = { toan: window.MATH_FORMULAS, 'vat-li': window.PHYSICS_FORMULAS, hoa: window.CHEM_FORMULAS, anh: window.ENGLISH_FORMULAS };
   const body = document.getElementById('formulaBody');
   body.innerHTML = renderFormulaCardsHtml(map[activeFormulaModalSub] || []);
   renderMathIn(body);
@@ -1214,7 +1349,7 @@ document.getElementById('portalSearch').addEventListener('input', e => renderPor
 document.getElementById('btnRandomExam').addEventListener('click', () => {
   const cfg = getHubConfig();
   const doneMap = Store.getDoneMap();
-  const pool = (hubState.cat === 'lop-12' || hubState.cat === 'tot-nghiep') ? getFilteredHubExams() : cfg.catalog;
+  const pool = (hubState.cat === 'lop-12' || hubState.cat === 'tot-nghiep' || hubState.cat === 'dac-biet') ? getFilteredHubExams() : cfg.catalog;
   const todo = pool.filter(x => !doneMap[x.id]);
   const pickFrom = todo.length ? todo : (pool.length ? pool : cfg.catalog);
   if (!pickFrom.length) return alert('Mục này chưa có đề để bốc ngẫu nhiên!');
@@ -1257,7 +1392,20 @@ document.querySelectorAll('#modeSwitch button').forEach(b => b.addEventListener(
   renderQuiz();
 }));
 document.getElementById('btnShuffle').addEventListener('click', () => {
-  quizState.questions = pickRandom(quizState.questions, quizState.questions.length);
+  const hasGroups = quizState.questions.some(q => q.passageGroup);
+  if (hasGroups) {
+    // Giữ nguyên cụm câu đi kèm chung bài đọc, chỉ trộn thứ tự các nhóm
+    const groups = [];
+    const seen = new Map();
+    quizState.questions.forEach(q => {
+      const gk = q.passageGroup || q.uid;
+      if (!seen.has(gk)) { const arr = []; seen.set(gk, arr); groups.push(arr); }
+      seen.get(gk).push(q);
+    });
+    quizState.questions = pickRandom(groups, groups.length).flat();
+  } else {
+    quizState.questions = pickRandom(quizState.questions, quizState.questions.length);
+  }
   quizState.currentIdx = 0;
   renderQuiz();
 });

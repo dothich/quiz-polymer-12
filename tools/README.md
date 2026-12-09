@@ -1,12 +1,12 @@
 # Bộ công cụ Kho Đề Chuẩn Bộ GD&ĐT — 100% Độc Lập (0 Tốn Token AI)
 
-Công cụ chạy hoàn toàn cục bộ trên máy Windows bằng Python (`uv`), tự động trích xuất đề thi Toán 12 & Vật lí 12 từ file `.pdf`, `.docx` (kể cả **bộ tổng hợp 10–50 đề**) hoặc trực tiếp từ **link Web / Google Drive**, đảm bảo:
+Công cụ chạy hoàn toàn cục bộ trên máy Windows bằng Python (`uv`), tự động trích xuất đề thi **Toán 12 • Vật lí 12 • Hóa học 12 • Tiếng Anh 12** từ file `.pdf`, `.docx` (kể cả **bộ tổng hợp 10–50 đề**) hoặc trực tiếp từ **link Web / Google Drive**, đảm bảo:
 
-- **100% chuẩn ma trận Bộ GD&ĐT** (Toán `12–4–6` hoặc `50 TN`; Vật lí `18–4–6` hoặc `40 TN`; tự loại bỏ đề có Phần IV Tự luận hoặc thiếu đáp án).
-- **0 lỗi ký tự toán/vật lí** (kỹ thuật Page-Atlas WebP 4 mức xám siêu nhẹ ~40 KB/trang, giữ nguyên 100% phân số, căn thức, đồ thị, hình vẽ).
+- **100% chuẩn ma trận Bộ GD&ĐT** (Toán `12–4–6` / `50 TN`; Vật lí & Hóa học `18–4–6` / `40 TN`; Tiếng Anh `40 TN` CT 2018 / `50 TN` CT 2006 kèm cắt tự động bài đọc `passageCrops`).
+- **0 lỗi ký tự toán/vật lí/hóa học** (kỹ thuật Page-Atlas WebP 4 mức xám siêu nhẹ ~40 KB/trang, giữ nguyên 100% phân số, căn thức, đồ thị, hình vẽ).
 - **Tự đọc & kiểm chứng 100% đáp án** (hỗ trợ >14 định dạng bảng đáp án & đáp án gom cuối bộ đề), tự động khử màu đỏ về đen đồng nhất pixel nếu bản Word tô đỏ chữ cái đáp án.
 - **Chống trùng đề tuyệt đối** theo mã băm MD5 chuỗi đáp án + tiêu đề chuẩn hóa.
-- **Tự đồng bộ chỉ mục (`math-index.js`, `physics-index.js`), KPI `index.html` và kiểm toán 0 lỗi**.
+- **Tự đồng bộ chỉ mục (`math/physics/chemistry/english-index.js`), KPI `index.html` và kiểm toán 0 lỗi**.
 
 ---
 
@@ -41,8 +41,10 @@ uv run --with requests --with beautifulsoup4 --with pymupdf --with pillow python
 
 ```text
 tools/inbox/
-├── math/      (gk1, ck1, gk2, ck2, de-that, thi-thu)
-└── physics/   (gk1, ck1, gk2, ck2, de-that, thi-thu)
+├── math/       (gk1, ck1, gk2, ck2, de-that, thi-thu)
+├── physics/    (gk1, ck1, gk2, ck2, de-that, thi-thu)
+├── chemistry/  (gk1, ck1, gk2, ck2, de-that, thi-thu)
+└── english/    (gk1, ck1, gk2, ck2, de-that, thi-thu)
 ```
 
 *(Các thư mục `tools/inbox/` và `tools/.cache/` đã được cấu hình trong `.gitignore` để không bao giờ làm nặng kho Git.)*

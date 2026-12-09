@@ -47,16 +47,19 @@ HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 }
 SUBS = ('gk1', 'ck1', 'gk2', 'ck2', 'de-that', 'thi-thu')
-ALL_SUBJECTS = ('math', 'physics', 'chemistry')
+ALL_SUBJECTS = ('math', 'physics', 'chemistry', 'english')
 
 SUBJECT_META = {
-    'math':      {'prefix': 'm', 'label': 'Toán học 12', 'var': 'MATH_EXAMS_INDEX',      'tl': 90},
-    'physics':   {'prefix': 'p', 'label': 'Vật lí 12',   'var': 'PHYSICS_EXAMS_INDEX',   'tl': 50},
-    'chemistry': {'prefix': 'c', 'label': 'Hóa học 12',  'var': 'CHEMISTRY_EXAMS_INDEX', 'tl': 50},
+    'math':      {'prefix': 'm', 'label': 'Toán học 12',  'var': 'MATH_EXAMS_INDEX',      'tl': 90},
+    'physics':   {'prefix': 'p', 'label': 'Vật lí 12',    'var': 'PHYSICS_EXAMS_INDEX',   'tl': 50},
+    'chemistry': {'prefix': 'c', 'label': 'Hóa học 12',   'var': 'CHEMISTRY_EXAMS_INDEX', 'tl': 50},
+    'english':   {'prefix': 'e', 'label': 'Tiếng Anh 12', 'var': 'ENGLISH_EXAMS_INDEX',   'tl': 50},
 }
 
 
 def sub_to_cat(sub: str) -> str:
+    if sub == 'empire':
+        return 'dac-biet'
     return 'tot-nghiep' if sub in ('de-that', 'thi-thu') else 'lop-12'
 
 
@@ -96,6 +99,9 @@ def beautify_title(raw_title: str) -> str:
             (r'\bmon hoa hoc\b', 'môn Hóa học'),
             (r'\bhoa hoc 12\b', 'Hóa học 12'),
             (r'\bhoa 12\b', 'Hóa 12'),
+            (r'\bmon tieng anh\b', 'môn Tiếng Anh'),
+            (r'\btieng anh 12\b', 'Tiếng Anh 12'),
+            (r'\banh 12\b', 'Tiếng Anh 12'),
             (r'\bso gddt\b', 'Sở GD&ĐT'),
             (r'\bso gd dt\b', 'Sở GD&ĐT'),
             (r'\bthpt chuyen\b', 'THPT Chuyên'),
@@ -263,6 +269,9 @@ class BankManager:
                 payload = json.load(open(p_path, encoding='utf-8'))
             except Exception:
                 continue
+            if payload.get('category') == 'dac-biet':
+                used.add(hm.normalize_title_key(payload.get('title', '')))
+                continue
             old_t = payload.get('title', '')
             new_t = beautify_title(old_t)
             nt = hm.normalize_title_key(new_t)
@@ -395,7 +404,12 @@ class BankManager:
 
             prov, reg = ('Bộ GD&ĐT', 'bo-gd') if sub_cat == 'de-that' else ee.detect_province(title)
             mcq_c, tf_c, sa_c = full['shape']
-            cur = '2018' if (tf_c > 0 or sa_c > 0) else '2006'
+            if self.subject == 'english':
+                cur = '2018' if mcq_c == 40 else '2006'
+                tl = 50 if cur == '2018' else 60
+            else:
+                cur = '2018' if (tf_c > 0 or sa_c > 0) else '2006'
+                tl = self.default_tl
             payload = {
                 'id': exam_id,
                 'title': title,
@@ -409,7 +423,7 @@ class BankManager:
                 'source': source,
                 'sourceUrl': source_url,
                 'maDe': full['ma_de'] or '',
-                'timeLimit': self.default_tl,
+                'timeLimit': tl,
                 'pages': full['pages'],
                 'questions': full['questions'],
             }
@@ -637,6 +651,26 @@ CRAWL_SEEDS = {
             ('ThuVienHocLieu', 'https://thuvienhoclieu.com/de-thi-thu-thpt-quoc-gia-mon-hoa-hoc/'),
         ],
     },
+    'english': {
+        'gk1': [
+            ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-giua-ki-1-tieng-anh-12/'),
+        ],
+        'ck1': [
+            ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-cuoi-ki-1-tieng-anh-12/'),
+        ],
+        'gk2': [
+            ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-giua-ki-2-tieng-anh-12/'),
+        ],
+        'ck2': [
+            ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-thi-cuoi-ki-2-tieng-anh-12/'),
+        ],
+        'de-that': [
+            ('Thi247', 'https://thi247.com/de-thi-thu-tot-nghiep-thpt-mon-tieng-anh/'),
+        ],
+        'thi-thu': [
+            ('VNDeThi', 'https://vndethi.com/chuyen-muc/de-khao-sat-chat-luong-tieng-anh-12/'),
+        ],
+    },
 }
 
 
@@ -646,6 +680,7 @@ def crawl_thi247_sitemap(subject: str, max_sitemaps: int = 8):
         'math': r'toan-12|mon-toan',
         'physics': r'vat-l[iy]-12|mon-vat-l[iy]',
         'chemistry': r'hoa-hoc-12|hoa-12|mon-hoa',
+        'english': r'tieng-anh-12|mon-tieng-anh|anh-12',
     }[subject]
     out = []
     try:
@@ -662,7 +697,7 @@ def crawl_thi247_sitemap(subject: str, max_sitemaps: int = 8):
                 ul = u.lower()
                 if not re.search(subj_kw, ul):
                     continue
-                if any(b in ul for b in ['lop-10', 'lop-11', 'hoa-10', 'hoa-11', 'vat-ly-10', 'vat-ly-11', 'toan-10', 'toan-11',
+                if any(b in ul for b in ['lop-10', 'lop-11', 'hoa-10', 'hoa-11', 'vat-ly-10', 'vat-ly-11', 'toan-10', 'toan-11', 'anh-10', 'anh-11',
                                          'hoc-sinh-gioi', 'hsg', 'gdtx', 'chuyen-de', 'de-cuong', '2018', '2019', '2020', '2021', '2022', '2023-lan']):
                     continue
                 if not re.search(r'202[4-7]|giua|cuoi|hoc-ki|hoc-ky|thi-thu|khao-sat|minh-hoa', ul):
@@ -682,6 +717,7 @@ def crawl_archive_links(src: str, base_url: str, subject: str, max_pages: int = 
         'math': r'toan\s*12|mon\s*toan|toan\b',
         'physics': r'vat\s*l[iy]|(?<!dia\s)\bl[iy]\s*12',
         'chemistry': r'hoa\s*hoc|hoa\s*12|mon\s*hoa',
+        'english': r'tieng\s*anh|anh\s*12',
     }[subject]
     for pg in range(1, max_pages + 1):
         if '?s=' in base_url:
@@ -711,7 +747,7 @@ def crawl_archive_links(src: str, base_url: str, subject: str, max_pages: int = 
                 if not re.search(subj_kw, low):
                     continue
                 if any(b in low for b in ['dia li', 'dia ly', 'sinh hoc', 'lich su', 'gdcd', 'ktpl', 'tin hoc', 'cong nghe',
-                                          'lop 10', 'lop 11', 'lop 9', 'lop 8', 'hoa 10', 'hoa 11', 'li 10', 'li 11', 'toan 10', 'toan 11',
+                                          'lop 10', 'lop 11', 'lop 9', 'lop 8', 'hoa 10', 'hoa 11', 'li 10', 'li 11', 'toan 10', 'toan 11', 'anh 10', 'anh 11',
                                           'hoc sinh gioi', 'hsg', 'gdtx', 'chuyen de', 'de cuong', 'giao an', '2017', '2018', '2019', '2020', '2021', '2022']):
                     continue
                 seen.add(href)
@@ -789,14 +825,14 @@ def cmd_audit(args):
                 bm.save_index()
         print('[2/4] Cập nhật KPI trang chủ index.html...')
         update_index_html_kpis()
-        print('[3/4] Chạy kiểm toán toàn diện 3 môn + dọn ảnh thừa...')
+        print('[3/4] Chạy kiểm toán toàn diện 4 môn + dọn ảnh thừa...')
     errs = 0
     for subj in ALL_SUBJECTS:
         idx_p = os.path.join(PROJECT_ROOT, 'data', 'exams', f'{subj}-index.js')
         if os.path.exists(idx_p):
             errs += ab.audit_subject(subj, fix_orphans=args.fix)
     if errs == 0:
-        print('\n[PASS] 100% KHO ĐỀ 3 MÔN ĐẠT CHUẨN BỘ GD&ĐT — 0 LỖI!')
+        print('\n[PASS] 100% KHO ĐỀ 4 MÔN ĐẠT CHUẨN BỘ GD&ĐT — 0 LỖI!')
     else:
         print(f'\n[FAIL] Phát hiện {errs} lỗi cần kiểm tra!')
         sys.exit(1)

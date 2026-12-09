@@ -37,6 +37,8 @@ def norm_title(t: str) -> str:
 def valid_shape(subj: str, mcq: int, tf: int, sa: int) -> bool:
     if subj == 'math':
         return (mcq, tf, sa) in ((12, 4, 6), (50, 0, 0))
+    if subj == 'english':
+        return (mcq, tf, sa) in ((40, 0, 0), (50, 0, 0))
     return (mcq, tf, sa) in ((18, 4, 6), (40, 0, 0))
 
 
@@ -54,7 +56,7 @@ def audit_subject(subj: str, fix_orphans: bool = False):
         return 1
 
     raw_js = open(idx_path, encoding='utf-8').read()
-    m = re.search(r'window\.(?:MATH|PHYSICS|CHEMISTRY)_EXAMS_INDEX\s*=\s*(\[.*\]);', raw_js, re.S)
+    m = re.search(r'window\.(?:MATH|PHYSICS|CHEMISTRY|ENGLISH)_EXAMS_INDEX\s*=\s*(\[.*\]);', raw_js, re.S)
     if not m:
         print(f'  [FATAL] Cannot parse JS index array in {idx_path}')
         return 1
@@ -164,7 +166,7 @@ def audit_subject(subj: str, fix_orphans: bool = False):
                 crops = q.get('crops', [])
                 if not crops:
                     errors.append(f'{eid} Q#{qi}: missing crops')
-                for c in crops:
+                for c in crops + q.get('passageCrops', []):
                     if not (0 <= c['p'] < len(pages) and 0 <= c['x0'] < c['x1'] <= 1.001 and 0 <= c['y0'] < c['y1'] <= 1.001 and (c['y1'] - c['y0']) >= 0.008):
                         errors.append(f'{eid} Q#{qi}: bad crop {c}')
         else:
@@ -200,7 +202,7 @@ def audit_subject(subj: str, fix_orphans: bool = False):
 if __name__ == '__main__':
     fix = '--fix-orphans' in sys.argv
     errs = 0
-    for s in ('math', 'physics', 'chemistry'):
+    for s in ('math', 'physics', 'chemistry', 'english'):
         idx_p = os.path.join(PROJECT_ROOT, 'data', 'exams', f'{s}-index.js')
         if os.path.exists(idx_p):
             errs += audit_subject(s, fix_orphans=fix)

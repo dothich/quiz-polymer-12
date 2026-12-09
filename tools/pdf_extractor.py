@@ -30,7 +30,9 @@ WATERMARK_PAT = re.compile(
 PART_RE = re.compile(r'^\s*PHẦN\s+(IV|III|II|I|[1-4])\b', re.I)
 # Chỉ khớp "Câu" hoặc "CÂU" viết hoa chữ C (tránh khớp nhầm "từ câu 1 đến\ncâu 18." bị xuống dòng!)
 CAU_RE = re.compile(r'^\s*(?:Câu|CÂU)\s+(\d+)\s*(?:[\(\[][^\)\]]{1,20}[\)\]]\s*)?[\.\:\)\-]')
-HET_RE = re.compile(r'^\s*(?:[-–—*=\s]{2,}\s*HẾT\s*[-–—*=\s]*|HẾT\s*[\.\!]?$|Thí\s+sinh\s+không\s+được\s+sử\s+dụng\s+tài\s+liệu.*)$')
+ENG_CAU_RE = re.compile(r'^\s*(?:Question|QUESTION|Câu|CÂU)\s+(\d+)\s*(?:[\(\[][^\)\]]{1,20}[\)\]]\s*)?[\.\:\)\-]')
+ENG_PASSAGE_RE = re.compile(r'^\s*(?:Read\s+the\s+following|Mark\s+the\s+letter)', re.I)
+HET_RE = re.compile(r'^\s*(?:[-–—*=\s]{2,}\s*(?:HẾT|THE\s+END)\s*[-–—*=\s]*|(?:HẾT|THE\s+END)\s*[\.\!]?$|Thí\s+sinh\s+không\s+được\s+sử\s+dụng\s+tài\s+liệu.*|Students\s+are\s+not\s+allowed\s+to\s+use.*)$', re.I)
 
 
 def strip_accents(s: str) -> str:
@@ -157,23 +159,32 @@ def find_clean_exam_span(doc, subject: str):
       - Physics 2018: (18, 4, 6) | Physics 2006: (40, 0, 0)
     Trả về dict hoặc None.
     """
-    exp_mcq_2018 = 12 if subject == 'math' else 18
-    exp_mcq_2006 = 50 if subject == 'math' else 40
+    is_eng = (subject == 'english')
+    exp_mcq_2018 = 40 if is_eng else (12 if subject == 'math' else 18)
+    exp_mcq_2006 = 50 if (subject in ('math', 'english')) else 40
+    cau_pat = ENG_CAU_RE if is_eng else CAU_RE
 
     # Chỉ quét tối đa 14 trang đầu để tìm bản đề học sinh đầu tiên
     max_scan = min(len(doc), 14)
 
-    # Thử bắt đầu từ trang đầu tiên có "Câu 1."
+    # Thử bắt đầu từ trang đầu tiên có "Câu 1." / "Question 1."
     start_pages = []
+    q1_pat = r'(?im)^\s*(?:Question|Câu)\s+1\s*(?:[\(\[][^\)\]]{1,20}[\)\]]\s*)?[\.\:\)]' if is_eng else r'(?m)^\s*Câu\s+1\s*(?:[\(\[][^\)\]]{1,20}[\)\]]\s*)?[\.\:\)]'
     for pi in range(max_scan):
         t = doc[pi].get_text('text')
         if len(t.strip()) < 150:
             continue
-        if re.search(r'(?m)^\s*Câu\s+1\s*(?:[\(\[][^\)\]]{1,20}[\)\]]\s*)?[\.\:\)]', t):
+        if re.search(q1_pat, t):
             # Bỏ qua trang lời giải chi tiết
             if len(re.findall(r'Lời\s*giải|Hướng\s*dẫn\s*giải|Chọn\s+[A-D]\b', t, re.I)) >= 2:
                 continue
-            start_pages.append(pi)
+            # Với Tiếng Anh, bài đọc đầu tiên có thể nằm ngay trang trước Question 1
+            real_sp = pi
+            if is_eng and pi > 0 and re.search(r'Read\s+the\s+following', doc[pi - 1].get_text('text'), re.I):
+                if not re.search(r'(?im)^\s*(?:Question|Câu)\s+20\b', doc[pi - 1].get_text('text')):
+                    real_sp = pi - 1
+            if real_sp not in start_pages:
+                start_pages.append(real_sp)
             if len(start_pages) >= 2:
                 break
 
@@ -182,6 +193,7 @@ def find_clean_exam_span(doc, subject: str):
         cur_part = 1
         anchors = []  # list of dict: part, q_num, page, y0, y1, text
         part_headers = []  # (page, y0, part_num)
+        passage_blocks = []  # list of dict for English reading/cloze passages
         het_pos = None  # (page, y0)
         red_opt_count = 0
         has_part4 = False
@@ -204,10 +216,10 @@ def find_clean_exam_span(doc, subject: str):
                 if md2 and ma_de and md2 != ma_de and re.search(r'Trang\s+1\s*/', page_txt, re.I):
                     break
 
-            for y0, x0, y1, x1, txt, red_opt in lines:
+            for li, (y0, x0, y1, x1, txt, red_opt) in enumerate(lines):
                 if y0 < 8 or y0 > ph - 8:
                     continue
-                # Dừng đúng tại dòng bắt đầu Bảng đáp án / Lời giải (chỉ dừng ở 'ĐÁP ÁN' IN HOA đứng riêng, không dừng ở dòng 'Đáp án:' chừa chỗ điền của học sinh!)
+                # Dừng đúng tại dòng bắt đầu Bảng đáp án / Lời giải
                 if len(anchors) >= 12 and (
                     re.search(r'^(?:I+\.?\s*)?(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN\s+(?:PHẦN|CHÍNH|CÁC|ĐỀ|THAM\s*KHẢO|CHI\s*TIẾT|KIỂM\s*TRA|VÀ\s+(?:LỜI\s+GIẢI|HƯỚNG\s+DẪN))|HƯỚNG\s+DẪN\s+(?:GIẢI|CHẤM)|LỜI\s+GIẢI\s+CHI\s+TIẾT|Câu\\Mã\s*đề|Đề\\câu)', txt, re.I)
                     or re.fullmatch(r'ĐÁP\s+ÁN\s*[\.\-\:]*', txt.strip())
@@ -224,15 +236,25 @@ def find_clean_exam_span(doc, subject: str):
                     het_pos = (pi, y0)
                     break
 
+                # Tiếng Anh: nhận diện mốc đoạn văn Read the following ... / Mark the letter ...
+                if is_eng and ENG_PASSAGE_RE.match(txt) and x0 < pw * 0.25:
+                    part_headers.append((pi, y0, 99))
+                    if re.match(r'^\s*Read\s+the\s+following', txt, re.I):
+                        hdr_join = ' '.join(l[4] for l in lines[li:li + 4])
+                        m_rng = re.search(r'from\s+(\d{1,2})\s+to\s+(\d{1,2})|questions?\s+(\d{1,2})\s*[-–]\s*(\d{1,2})', hdr_join, re.I)
+                        qs_s = int(m_rng.group(1) or m_rng.group(3)) if m_rng else 0
+                        qs_e = int(m_rng.group(2) or m_rng.group(4)) if m_rng else 0
+                        passage_blocks.append({'page': pi, 'y0': y0, 'q_start': qs_s, 'q_end': qs_e})
+                    continue
+
                 # Kiểm tra tiêu đề PHẦN I / II / III / IV
                 pm = PART_RE.match(txt)
-                if pm and x0 < pw * 0.35:
+                if not is_eng and pm and x0 < pw * 0.35:
                     pn = norm_part_num(pm.group(1))
                     if pn == 4:
                         has_part4 = True
                         break
                     if pn == 1 and len(anchors) >= 15:
-                        # Gặp đề mới / mã đề 2 -> dừng!
                         het_pos = (pi, y0)
                         break
                     if pn in (1, 2, 3) and pn >= cur_part:
@@ -240,28 +262,27 @@ def find_clean_exam_span(doc, subject: str):
                         part_headers.append((pi, y0, pn))
                     continue
 
-                # Kiểm tra mốc Câu N.
-                cm = CAU_RE.match(txt)
+                # Kiểm tra mốc Câu N. / Question N.
+                cm = cau_pat.match(txt)
                 if cm and x0 < pw * 0.25:
                     qn = int(cm.group(1))
-                    # Nếu đã xong phần I (đủ 12 hoặc 18) mà qn==1 xuất hiện lại dù thiếu header PHẦN II
-                    if cur_part == 1 and qn == 1 and len([a for a in anchors if a['part'] == 1]) == exp_mcq_2018:
-                        cur_part = 2
-                    elif cur_part == 2 and qn == 1 and len([a for a in anchors if a['part'] == 2]) == 4:
-                        cur_part = 3
+                    if not is_eng:
+                        if cur_part == 1 and qn == 1 and len([a for a in anchors if a['part'] == 1]) == exp_mcq_2018:
+                            cur_part = 2
+                        elif cur_part == 2 and qn == 1 and len([a for a in anchors if a['part'] == 2]) == 4:
+                            cur_part = 3
 
-                    # Chống lặp mã đề 2 (nếu đã có đủ 22/28/40/50 câu mà lại gặp Câu 1)
                     if qn == 1 and cur_part == 1 and len(anchors) >= 18:
                         het_pos = (pi, y0)
                         break
 
-                    # Map số thứ tự liên tục (13..16 -> part 2, 17..22 -> part 3) nếu đề đánh số liên tục
-                    eff_part = cur_part
+                    eff_part = 1 if is_eng else cur_part
                     eff_num = qn
-                    if eff_part == 2 and qn > 4:
-                        eff_num = qn - exp_mcq_2018
-                    elif eff_part == 3 and qn > 6:
-                        eff_num = qn - (exp_mcq_2018 + 4)
+                    if not is_eng:
+                        if eff_part == 2 and qn > 4:
+                            eff_num = qn - exp_mcq_2018
+                        elif eff_part == 3 and qn > 6:
+                            eff_num = qn - (exp_mcq_2018 + 4)
 
                     key = (eff_part, eff_num)
                     if key in seen_keys:
@@ -292,7 +313,12 @@ def find_clean_exam_span(doc, subject: str):
 
         # Kiểm tra khớp 100% ma trận chuẩn Bộ GD&ĐT!
         shape = None
-        if len(p1) == exp_mcq_2018 and len(p2) == 4 and len(p3) == 6:
+        if is_eng:
+            if len(p1) == 40 and [a['q_num'] for a in p1] == list(range(1, 41)):
+                shape = (40, 0, 0)
+            elif len(p1) == 50 and [a['q_num'] for a in p1] == list(range(1, 51)):
+                shape = (50, 0, 0)
+        elif len(p1) == exp_mcq_2018 and len(p2) == 4 and len(p3) == 6:
             if ([a['q_num'] for a in p1] == list(range(1, exp_mcq_2018 + 1)) and
                 [a['q_num'] for a in p2] == [1, 2, 3, 4] and
                 [a['q_num'] for a in p3] == [1, 2, 3, 4, 5, 6]):
@@ -302,7 +328,10 @@ def find_clean_exam_span(doc, subject: str):
                 shape = (exp_mcq_2006, 0, 0)
 
         if shape:
-            exam_pages = sorted(set(a['page'] for a in anchors))
+            p_set = set(a['page'] for a in anchors)
+            for pb in passage_blocks:
+                p_set.add(pb['page'])
+            exam_pages = sorted(range(min(p_set), max(p_set) + 1))
             # Nếu câu cuối tràn sang trang kế tiếp trước het_pos
             if het_pos and het_pos[0] == exam_pages[-1] + 1 and het_pos[1] > 80:
                 exam_pages.append(het_pos[0])
@@ -316,6 +345,7 @@ def find_clean_exam_span(doc, subject: str):
                 'ma_de': ma_de,
                 'anchors': anchors,
                 'part_headers': part_headers,
+                'passage_blocks': passage_blocks,
                 'het_pos': het_pos,
                 'exam_pages': exam_pages,
                 'last_exam_page': exam_pages[-1],
@@ -550,9 +580,9 @@ def _parse_single_answer_text(full_text: str, shape, ma_de: str = None, return_p
                 if 1 <= n <= exp_m:
                     mcq[n] = 'ABCD'.index(l)
 
-    # Dạng 1.A / 1A / 1-A / 1: A / Câu 1. A
+    # Dạng 1.A / 1A / 1-A / 1: A / Câu 1. A / Question 1. A
     if len(mcq) < exp_m:
-        for mm in re.finditer(r'(?:Câu\s+)?(\d{1,2})\s*[\.\:\-\)]\s*([A-D])\b|(?<!\d)(\d{1,2})([A-D])(?![a-zA-Z0-9])', z1):
+        for mm in re.finditer(r'(?:(?:Câu|Question)\s+)?(\d{1,2})\s*[\.\:\-\)]\s*([A-D])\b|(?<!\d)(\d{1,2})([A-D])(?![a-zA-Z0-9])', z1, re.I):
             n = int(mm.group(1) or mm.group(3))
             l = (mm.group(2) or mm.group(4)).upper()
             if 1 <= n <= exp_m and n not in mcq:
@@ -1566,6 +1596,69 @@ def compute_question_crops(doc, span_info):
     return crops_per_q
 
 
+def compute_english_passage_crops(doc, span_info):
+    """Với đề Tiếng Anh PDF, cắt vùng đoạn văn Reading/Cloze và gắn tự động vào đúng nhóm câu [q_start..q_end]."""
+    pblocks = span_info.get('passage_blocks') or []
+    if not pblocks:
+        return {}
+    anchors = span_info['anchors']
+    exam_pages = span_info['exam_pages']
+    page_to_atlas_idx = {p: idx for idx, p in enumerate(exam_pages)}
+    bounds_cache = {p: get_page_content_bounds(doc[p]) for p in exam_pages}
+    part_headers = span_info['part_headers']
+    q_by_num = {a['q_num']: a for a in anchors}
+    out = {}
+
+    for bi, pb in enumerate(pblocks):
+        p0, y0 = pb['page'], pb['y0']
+        q_start, q_end = pb['q_start'], pb['q_end']
+        # Tìm câu đầu tiên xuất hiện sau vị trí header này nếu regex không bắt được range
+        if not q_start or q_start not in q_by_num:
+            after = [a for a in anchors if (a['page'] > p0 or (a['page'] == p0 and a['y0'] > y0))]
+            if not after:
+                continue
+            q_start = after[0]['q_num']
+        if not q_end or q_end < q_start:
+            # Kết thúc ngay trước header tiếp theo
+            nxt_hdrs = [h for h in part_headers if (h[0] > p0 or (h[0] == p0 and h[1] > y0 + 2))]
+            if nxt_hdrs:
+                nhp, nhy, _ = nxt_hdrs[0]
+                in_rng = [a['q_num'] for a in anchors if a['q_num'] >= q_start and (a['page'] < nhp or (a['page'] == nhp and a['y0'] < nhy))]
+                q_end = max(in_rng) if in_rng else q_start
+            else:
+                q_end = max(a['q_num'] for a in anchors)
+
+        a_start = q_by_num.get(q_start)
+        if not a_start:
+            continue
+        end_p, end_y = a_start['page'], a_start['y0'] - 2.0
+        if end_p < p0 or (end_p == p0 and end_y <= y0 + 18):
+            continue
+
+        slices = []
+        for pp in range(p0, end_p + 1):
+            if pp not in page_to_atlas_idx:
+                continue
+            pw, ph = doc[pp].rect.width, doc[pp].rect.height
+            xm, yt, xM, yb = bounds_cache[pp]
+            sy = max(yt, y0 - 1.5) if pp == p0 else yt
+            ey = min(yb, end_y) if pp == end_p else yb
+            if ey > sy + 14 and slice_has_real_content(doc[pp], sy, ey):
+                slices.append({
+                    'p': page_to_atlas_idx[pp],
+                    'x0': round(xm / pw, 4),
+                    'y0': round(sy / ph, 4),
+                    'x1': round(xM / pw, 4),
+                    'y1': round(ey / ph, 4),
+                })
+        if slices:
+            label = f'Reading / Cloze Passage (Questions {q_start}–{q_end})'
+            grp = f'ep_{q_start}_{q_end}'
+            for qn in range(q_start, q_end + 1):
+                out[qn] = (slices, label, grp)
+    return out
+
+
 def extract_pdf_exam(pdf_bytes: bytes, subject: str, atlas_dir: str = None, exam_id: str = None, dpi: int = 120, fallback_text: str = None):
     """
     Trích xuất trọn vẹn 1 file PDF -> cấu trúc câu hỏi tương tác + ảnh Page-Atlas WebP siêu nhẹ (~42 KB/trang).
@@ -1631,10 +1724,11 @@ def extract_pdf_exam(pdf_bytes: bytes, subject: str, atlas_dir: str = None, exam
             page_files.append(f'assets/exam_pages/{subject}/{exam_id}/{fn}')
 
     # Xây danh sách câu hỏi tương tác
+    passage_map = compute_english_passage_crops(doc, span) if subject == 'english' else {}
     questions = []
     q_idx = 0
     for i in range(exp_m):
-        questions.append({
+        q_item = {
             'uid': f'q{q_idx + 1}',
             'qType': 'mcq',
             'question': '',
@@ -1642,7 +1736,13 @@ def extract_pdf_exam(pdf_bytes: bytes, subject: str, atlas_dir: str = None, exam
             'options': ['Phương án A', 'Phương án B', 'Phương án C', 'Phương án D'],
             'answer': mcq_ans[i],
             'explain': f'Đáp án chính xác theo bảng đáp án đề thi gốc: <strong>{"ABCD"[mcq_ans[i]]}</strong>.'
-        })
+        }
+        p_info = passage_map.get(i + 1)
+        if p_info:
+            q_item['passageCrops'] = p_info[0]
+            q_item['partLabel'] = p_info[1]
+            q_item['passageGroup'] = p_info[2]
+        questions.append(q_item)
         q_idx += 1
 
     for i in range(exp_t):
