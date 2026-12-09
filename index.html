@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ôn Thi Lớp 12 — Cổng Trắc Nghiệm Toán • Vật Lí • Hóa Học (Chuẩn Bộ GD&amp;ĐT)</title>
+  <title>Ôn Thi Lớp 12 — Toán • Vật Lí • Hóa Học (Chuẩn Bộ GD&amp;ĐT)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,33 +13,42 @@
 <body>
   <canvas id="confettiCanvas"></canvas>
 
-  <!-- ==================== TOP NAVBAR ==================== -->
+  <!-- ==================== TOP NAVBAR (CHUYỂN MÔN 1 CHẠM) ==================== -->
   <header class="navbar">
     <div class="navbar-inner">
-      <button class="brand" id="btnLogoHome">
-        <div class="brand-mark">12</div>
-        <div>
-          <div class="brand-title">ÔnThi<span>Lớp12</span></div>
-          <span class="brand-sub">Cổng luyện thi đa môn • Dành tặng em yêu</span>
-        </div>
-      </button>
+      <div class="nav-left">
+        <button class="brand" id="btnLogoHome">
+          <div class="brand-mark">12</div>
+          <div>
+            <div class="brand-title">ÔnThi<span>Lớp12</span></div>
+            <span class="brand-sub">Chuẩn Bộ GD&amp;ĐT • Dành tặng em yêu</span>
+          </div>
+        </button>
+
+        <nav class="nav-subjects" id="navSubjects" aria-label="Chuyển nhanh môn học">
+          <button class="nav-sub-btn active" data-nav="portal">Trang chủ</button>
+          <button class="nav-sub-btn" data-nav="toan">Toán 12</button>
+          <button class="nav-sub-btn" data-nav="vat-li">Vật lí 12</button>
+          <button class="nav-sub-btn" data-nav="hoa">Hóa học 12</button>
+        </nav>
+      </div>
 
       <div class="nav-right">
         <span class="streak-pill" id="streakBadge" title="Chuỗi ngày học liên tiếp">
           <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-3-2-5.5-6-8.5z"/><path d="M8.5 14.5A2.5 2.5 0 0 0 11 17c1.4 0 2.5-1.1 2.5-2.5"/></svg>
           <span id="streakText">1 ngày</span>
         </span>
-        <button class="btn" id="btnOpenFormulas" title="Sổ tay công thức Toán 12">
+        <button class="btn" id="btnOpenFormulas" title="Sổ tay công thức 3 môn">
           <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
           <span>Công thức</span>
         </button>
-        <button class="btn" id="btnOpenStats" title="Thống kê & Lịch sử làm bài">
+        <button class="btn" id="btnOpenStats" title="Thống kê &amp; Lịch sử làm bài">
           <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
           <span>Thống kê</span>
         </button>
         <button class="btn hidden" id="btnNavBack">
           <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          <span id="navBackLabel">Trang chủ</span>
+          <span id="navBackLabel">Quay lại</span>
         </button>
         <div class="btn hidden" id="timerBadge" style="cursor:default;">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -53,114 +62,131 @@
     </div>
   </header>
 
-  <!-- ==================== 1. PORTAL VIEW (TRANG CHỦ ĐA MÔN) ==================== -->
+  <!-- ==================== 1. PORTAL VIEW (TRANG CHỦ TINH GỌN) ==================== -->
   <main id="portalView" class="container">
     <section class="portal-hero">
       <div>
         <h1>Cổng Ôn Thi Trắc Nghiệm Lớp 12</h1>
-        <p>100% đề thi tương tác đúng <strong>ma trận Bộ GD&amp;ĐT</strong> (Toán 12-4-6 • Vật lí 18-4-6 • Hóa Polymer), 0 lỗi công thức, lưu sẵn đáp án &amp; chấm điểm tự động ngay khi nộp bài!</p>
+        <p>Đề thi tương tác 100% đúng <strong>ma trận Bộ GD&amp;ĐT</strong> (Toán • Vật lí • Hóa học), không lỗi công thức, lưu sẵn đáp án &amp; chấm điểm tự động ngay khi nộp bài.</p>
         <div class="search-box">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="portalSearch" placeholder="Tìm nhanh môn học, tỉnh thành, bài học (VD: Hà Nội, Giữa kì 1, Polymer)..." />
+          <input type="text" id="portalSearch" placeholder="Tìm nhanh tên đề, tỉnh thành, Sở GD trên cả 3 môn (VD: Hà Nội, Nghệ An, Giữa kì 1)..." />
         </div>
       </div>
       <div class="hero-kpi-grid">
         <div class="hero-kpi"><b>3</b><span>Môn đang mở</span></div>
-        <div class="hero-kpi"><b id="kpiTotalExams">499</b><span>Đề tương tác</span></div>
-        <div class="hero-kpi"><b id="kpiTotalQs">14.878</b><span>Câu có đáp án</span></div>
-        <div class="hero-kpi"><b>100%</b><span>Chấm tự động</span></div>
+        <div class="hero-kpi"><b id="kpiTotalExams">542</b><span>Đề tương tác</span></div>
+        <div class="hero-kpi"><b id="kpiTotalQs">16.316</b><span>Câu có đáp án</span></div>
+        <div class="hero-kpi"><b id="kpiDoneExams">0</b><span>Đề đã làm</span></div>
       </div>
     </section>
 
-    <div id="portalSearchResults" class="hidden" style="margin-bottom:28px;">
+    <div id="portalSearchResults" class="hidden" style="margin-bottom:26px;">
       <div class="section-head">
-        <div class="section-title"><span class="section-bar"></span>Kết quả tìm kiếm nhanh</div>
+        <div class="section-title"><span class="section-bar"></span>Kết quả tìm kiếm nhanh (3 môn)</div>
+        <span id="portalSearchCount" class="muted-count"></span>
       </div>
       <div class="exam-grid-3" id="portalSearchGrid"></div>
     </div>
 
+    <!-- 3 Môn Chính Đang Mở (kèm lối tắt vào thẳng từng kỳ) -->
     <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span>Luyện nhanh (1 chạm vào làm ngay)</div>
+      <div class="section-title"><span class="section-bar"></span>Chọn môn ôn tập — Vào thẳng từng kỳ</div>
+    </div>
+    <div class="active-subject-grid" id="activeSubjectGrid"></div>
+
+    <!-- Luyện nhanh 1 chạm -->
+    <div class="section-head" style="margin-top:28px;">
+      <div class="section-title"><span class="section-bar"></span>Đề tiêu biểu — 1 chạm vào làm ngay</div>
     </div>
     <div class="quick-grid" id="portalQuickGrid"></div>
 
-    <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span>Ma trận Môn học &amp; Kỳ thi Lớp 12</div>
-      <div class="segmented" id="subjectFilter">
-        <button data-sf="all" class="active">Tất cả (6)</button>
-        <button data-sf="ready">Đang mở (3)</button>
-      </div>
-    </div>
-    <div class="subject-grid" id="subjectGrid"></div>
+    <!-- Dải gọn các môn mở rộng tương lai -->
+    <div class="soon-strip" id="soonStrip"></div>
   </main>
 
-  <!-- ==================== 2. EXAM HUB VIEW (DÙNG CHUNG CHO TOÁN 12 & VẬT LÍ 12) ==================== -->
+  <!-- ==================== 2. UNIFIED 3-SUBJECT HUB (TOÁN • VẬT LÍ • HÓA HỌC) ==================== -->
   <main id="mathView" class="container hidden">
-    <div class="breadcrumb">
-      <button onclick="showPortal()">Trang chủ</button>
-      <span>›</span><span>Lớp 12</span><span>›</span>
-      <span class="current" id="hubCrumb">Toán học 12 &amp; Tốt nghiệp THPT</span>
-    </div>
+    <!-- Banner môn học gọn + tiến độ + bốc đề ngẫu nhiên -->
+    <section class="hub-banner" id="hubBanner">
+      <div>
+        <div class="hub-kicker" id="hubKicker">Lớp 12 • Chuẩn Bộ GD&amp;ĐT</div>
+        <h1 class="hub-title" id="hubTitle">Toán học 12</h1>
+        <p class="hub-desc" id="hubDesc">Ma trận GDPT 2018 (12 TN • 4 Đ/S • 6 TLN • 90 phút) &amp; CT cũ 2006 (50 TN).</p>
+      </div>
+      <div class="hub-banner-right">
+        <div class="hub-progress-box">
+          <div class="hub-progress-row">
+            <span>Tiến độ hoàn thành</span>
+            <strong id="hubProgressText">0 / 0 đề</strong>
+          </div>
+          <div class="hub-progress-track"><div class="hub-progress-fill" id="hubProgressFill"></div></div>
+        </div>
+        <button class="btn btn-white" id="btnRandomExam">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          <span>Bốc ngẫu nhiên 1 đề chưa làm</span>
+        </button>
+      </div>
+    </section>
 
-    <!-- 3 nhánh lớn: Lớp 12 | Ôn thi Tốt nghiệp | Sổ Tay Công Thức riêng môn -->
-    <div class="lesson-tabs" id="mathMainTabs">
-      <button class="lesson-tab active" data-mcat="lop-12">
-        <div class="lesson-tab-kicker">Chương trình trên lớp</div>
-        <div class="lesson-tab-title" id="hubTabLop12Title">Lớp 12 (GK1 • CK1 • GK2 • CK2)</div>
-        <div class="lesson-tab-meta">Đủ 4 kỳ riêng biệt × 3 năm học (2024–2026)</div>
-      </button>
-      <button class="lesson-tab" data-mcat="tot-nghiep">
-        <div class="lesson-tab-kicker">Kỳ thi Quốc gia</div>
-        <div class="lesson-tab-title">Ôn Thi Tốt Nghiệp THPT Quốc Gia</div>
-        <div class="lesson-tab-meta">Tách riêng Đề thi thật &amp; Đề thi thử các tỉnh (2024–2026)</div>
-      </button>
-      <button class="lesson-tab" data-mcat="formulas">
-        <div class="lesson-tab-kicker">Tra cứu nhanh</div>
-        <div class="lesson-tab-title" id="hubTabFormulaTitle">Sổ Tay Công Thức &amp; Mở Rộng</div>
-        <div class="lesson-tab-meta">Ghi tường tận đầy đủ công thức SGK + giải nhanh</div>
-      </button>
-    </div>
+    <!-- Tab nhánh chính gọn gàng -->
+    <div class="hub-main-tabs" id="mathMainTabs"></div>
 
-    <!-- Khu Sổ Tay Công Thức riêng của môn -->
-    <div id="hubFormulaSection" class="hidden" style="display:grid;gap:16px;"></div>
+    <!-- Nhánh Sổ tay công thức -->
+    <div id="hubFormulaSection" class="hidden" style="display:grid;gap:14px;"></div>
 
-    <!-- Khu Đề Thi -->
+    <!-- Nhánh Chuyên đề SGK Polymer (riêng Hóa học 12) -->
+    <div id="hubChemLessonsSection" class="hidden"></div>
+
+    <!-- Nhánh Kho đề thi chuẩn Bộ GD -->
     <div id="hubExamsWrapper">
-      <!-- Tab con (GK1/CK1/GK2/CK2 hoặc Đề thật/Thi thử) -->
       <div class="subtabs-row" id="mathSubTabs"></div>
 
-      <!-- Bộ lọc thông minh cho kho đề tương tác 100% -->
-      <div class="section-head">
-        <div class="section-title"><span class="section-bar"></span><span id="mathCatalogHeading">Danh sách đề trắc nghiệm trực tiếp (Có đáp án &amp; lời giải từng câu)</span></div>
-        <span id="mathResultCount" style="font-size:13px;font-weight:700;color:var(--primary);"></span>
-      </div>
+      <!-- Thanh tìm kiếm + Chip lọc 1 chạm + chuyển chế độ xem Lưới/Danh sách -->
+      <div class="filter-bar-clean">
+        <div class="filter-top-row">
+          <div class="filter-search-wrap">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="mSearch" class="filter-input-bare" placeholder="Tìm theo tên trường, tỉnh, Sở GD (VD: Hà Nội, Bắc Ninh, Chuyên)..." />
+          </div>
+          <div class="filter-actions-right">
+            <span id="mathResultCount" class="result-pill"></span>
+            <button class="btn btn-sm" id="btnAdvFilter">Lọc năm / tỉnh ▾</button>
+            <div class="view-toggle" id="viewModeSwitch" title="Chuyển chế độ hiển thị">
+              <button data-vm="grid" class="active" aria-label="Xem dạng lưới">Lưới</button>
+              <button data-vm="list" aria-label="Xem danh sách gọn">Gọn</button>
+            </div>
+          </div>
+        </div>
 
-      <div class="filter-panel">
-        <input type="text" id="mSearch" class="filter-input" placeholder="Tìm theo tên trường, tỉnh, sở GD (VD: Hà Nội, Nghệ An, Chuyên)..." />
-        <select id="mYear" class="filter-select">
-          <option value="all">Tất cả năm (2024–2026)</option>
-          <option value="2026">Năm 2026 (2k8 • CT mới)</option>
-          <option value="2025">Năm 2025 (2k7 • CT mới)</option>
-          <option value="2024">Năm 2024 (2k6 • CT cũ)</option>
-        </select>
-        <select id="mRegion" class="filter-select">
-          <option value="all">Tất cả 3 miền</option>
-          <option value="bac">Miền Bắc</option>
-          <option value="trung">Miền Trung &amp; Tây Nguyên</option>
-          <option value="nam">Miền Nam</option>
-        </select>
-        <select id="mProvince" class="filter-select">
-          <option value="all">Tất cả tỉnh/thành</option>
-        </select>
-        <select id="mStatus" class="filter-select">
-          <option value="all">Mọi trạng thái</option>
-          <option value="todo">Chưa làm</option>
-          <option value="done">Đã làm</option>
-          <option value="saved">Đã lưu ★</option>
-        </select>
-        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
-          <input type="checkbox" id="mOnlySo" /> Chỉ đề Sở GD&amp;ĐT
-        </label>
+        <div class="chip-row" id="hubFilterChips">
+          <button class="f-chip active" data-chip="all">Tất cả</button>
+          <button class="f-chip" data-chip="cur2018">CT mới 2018</button>
+          <button class="f-chip" data-chip="cur2006">CT cũ 2006</button>
+          <button class="f-chip" data-chip="so">Sở GD&amp;ĐT</button>
+          <button class="f-chip" data-chip="todo">Chưa làm</button>
+          <button class="f-chip" data-chip="done">Đã làm</button>
+          <button class="f-chip" data-chip="saved">Đã lưu ★</button>
+        </div>
+
+        <div class="adv-filter-row hidden" id="advFilterRow">
+          <select id="mYear" class="filter-select">
+            <option value="all">Tất cả năm (2024–2026)</option>
+            <option value="2026">Năm 2026 (2k8)</option>
+            <option value="2025">Năm 2025 (2k7)</option>
+            <option value="2024">Năm 2024 (2k6)</option>
+          </select>
+          <select id="mRegion" class="filter-select">
+            <option value="all">Tất cả 3 miền</option>
+            <option value="bac">Miền Bắc</option>
+            <option value="trung">Miền Trung &amp; Tây Nguyên</option>
+            <option value="nam">Miền Nam</option>
+          </select>
+          <select id="mProvince" class="filter-select">
+            <option value="all">Tất cả tỉnh/thành</option>
+          </select>
+          <button class="btn btn-sm" id="btnResetFilters">Xóa lọc</button>
+        </div>
       </div>
 
       <div class="exam-grid-3" id="mathCatalogGrid"></div>
@@ -168,27 +194,7 @@
     </div>
   </main>
 
-  <!-- ==================== 3. CHEMISTRY SUBJECT VIEW ==================== -->
-  <main id="subjectView" class="container hidden">
-    <div class="breadcrumb">
-      <button onclick="showPortal()">Trang chủ</button>
-      <span>›</span><span>Lớp 12</span><span>›</span>
-      <span class="current">Hóa học 12</span>
-    </div>
-    <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span>Hóa học 12 — Chọn bài học</div>
-    </div>
-    <div class="lesson-tabs" id="lessonTabs"></div>
-    <div id="chemFormulaSection" class="hidden" style="display:grid;gap:16px;"></div>
-    <div id="chemExamsWrapper">
-      <div class="section-head">
-        <div class="section-title"><span class="section-bar"></span><span id="lessonExamsTitle">Danh sách đề</span></div>
-      </div>
-      <div class="exam-grid" id="subjectExamGrid"></div>
-    </div>
-  </main>
-
-  <!-- ==================== 4. INTERACTIVE QUIZ VIEW (HÓA & TOÁN KATEX) ==================== -->
+  <!-- ==================== 3. INTERACTIVE QUIZ VIEW ==================== -->
   <div id="quizView" class="hidden">
     <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="progressFill"></div></div>
     <div class="quiz-topbar">
@@ -199,7 +205,7 @@
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <div class="segmented" id="modeSwitch">
           <button data-mode="practice" class="active">Luyện tập</button>
-          <button data-mode="exam">Phòng thi 90p</button>
+          <button data-mode="exam">Phòng thi</button>
         </div>
         <button class="btn" id="btnShuffle">Trộn đề</button>
       </div>
@@ -287,6 +293,7 @@
   <script src="data-b13-tf.js"></script>
   <script src="data/exams/math-index.js"></script>
   <script src="data/exams/physics-index.js"></script>
+  <script src="data/exams/chemistry-index.js"></script>
   <script src="data/math-formulas.js"></script>
   <script src="data/physics-formulas.js"></script>
   <script src="data/chem-formulas.js"></script>

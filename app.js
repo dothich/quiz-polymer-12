@@ -1,4 +1,4 @@
-// ==================== CỔNG ÔN THI LỚP 12 — APP LOGIC ====================
+// ==================== CỔNG ÔN THI LỚP 12 — UNIFIED 3-SUBJECT APP LOGIC ====================
 const LETTERS = ['A', 'B', 'C', 'D'];
 const TF_LETTERS = ['a', 'b', 'c', 'd'];
 
@@ -119,7 +119,7 @@ function launchConfetti() {
   requestAnimationFrame(step);
 }
 
-// ==================== SUBJECTS & CHEMISTRY DATA ====================
+// ==================== CHEMISTRY POLYMER LESSONS (SGK CHƯƠNG 4) ====================
 const CHEM_LESSONS = [
   {
     id: 'b12', kicker: 'Bài 12', title: 'Đại cương về Polymer',
@@ -131,8 +131,8 @@ const CHEM_LESSONS = [
         desc: 'Đề nhẹ nhàng 15 phút, bốc ngẫu nhiên 12 câu Phần I + 2 câu Đúng/Sai lý thuyết.',
         tags: [{ text: 'Khuyên dùng', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-purple' }],
         getQuestions: () => [
-          ...pickRandom(window.QUIZ_DATA, 12).map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id })),
-          ...pickRandom(window.QUIZ_TF_DATA, 2).map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }))
+          ...pickRandom(window.QUIZ_DATA || [], 12).map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id })),
+          ...pickRandom(window.QUIZ_TF_DATA || [], 2).map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }))
         ]
       },
       {
@@ -140,21 +140,21 @@ const CHEM_LESSONS = [
         title: 'Phần II — Trắc nghiệm Đúng / Sai Lý thuyết (18 câu)',
         desc: 'Trọn bộ 18 câu Đúng/Sai thuần lý thuyết (72 ý), có giải thích chi tiết từng ý.',
         tags: [{ text: 'Đúng / Sai', cls: 'tag-purple' }, { text: 'Chỉ lý thuyết', cls: 'tag-green' }],
-        getQuestions: () => window.QUIZ_TF_DATA.map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }))
+        getQuestions: () => (window.QUIZ_TF_DATA || []).map(q => ({ ...q, qType: 'tf', uid: 't_' + q.id }))
       },
       {
         id: 'b12-mcq', type: 'mcq', timeLimit: 45,
         title: 'Phần I — Trọn bộ 80 câu Nhiều lựa chọn',
-        desc: '57 câu Nhận biết + 23 câu Thông hiểu (Trang 9–15), đầy đủ hình công thức & kí hiệu nhựa.',
+        desc: '57 câu Nhận biết + 23 câu Thông hiểu, đầy đủ hình công thức & kí hiệu nhựa.',
         tags: [{ text: '4 lựa chọn', cls: 'tag-purple' }, { text: '80 câu', cls: 'tag-green' }],
-        getQuestions: () => window.QUIZ_DATA.map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
+        getQuestions: () => (window.QUIZ_DATA || []).map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       },
       {
         id: 'b12-th', type: 'mcq', timeLimit: 20,
         title: 'Chuyên đề Thông hiểu Bài 12 (23 câu)',
         desc: 'Luyện chắc 23 câu phân loại suy luận monomer, cấu tạo mạch và phản ứng polymer.',
         tags: [{ text: 'Thông hiểu', cls: 'tag-amber' }, { text: '23 câu', cls: 'tag-green' }],
-        getQuestions: () => window.QUIZ_DATA.filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
+        getQuestions: () => (window.QUIZ_DATA || []).filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'm_' + q.id }))
       }
     ]
   },
@@ -168,8 +168,8 @@ const CHEM_LESSONS = [
         desc: 'Đề nhẹ nhàng 15 phút: 12 câu Phần I + 2 câu Đúng/Sai về Chất dẻo, Tơ, Cao su, Composite, Keo dán.',
         tags: [{ text: 'Khuyên dùng', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-purple' }],
         getQuestions: () => [
-          ...pickRandom(window.QUIZ_B13_DATA, 12).map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id })),
-          ...pickRandom(window.QUIZ_B13_TF_DATA, 2).map(q => ({ ...q, qType: 'tf', uid: 'b13t_' + q.id }))
+          ...pickRandom(window.QUIZ_B13_DATA || [], 12).map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id })),
+          ...pickRandom(window.QUIZ_B13_TF_DATA || [], 2).map(q => ({ ...q, qType: 'tf', uid: 'b13t_' + q.id }))
         ]
       },
       {
@@ -177,91 +177,74 @@ const CHEM_LESSONS = [
         title: 'Phần II — Trắc nghiệm Đúng / Sai Lý thuyết (28 câu)',
         desc: 'Trọn bộ 28 câu Đúng/Sai thuần lý thuyết (112 ý), không tính toán, kèm giải thích chi tiết.',
         tags: [{ text: 'Đúng / Sai', cls: 'tag-purple' }, { text: 'Chỉ lý thuyết', cls: 'tag-green' }],
-        getQuestions: () => window.QUIZ_B13_TF_DATA.map(q => ({ ...q, qType: 'tf', uid: 'b13t_' + q.id }))
+        getQuestions: () => (window.QUIZ_B13_TF_DATA || []).map(q => ({ ...q, qType: 'tf', uid: 'b13t_' + q.id }))
       },
       {
         id: 'b13-mcq', type: 'mcq', timeLimit: 45,
         title: 'Phần I — Trọn bộ 100 câu Nhiều lựa chọn',
         desc: '75 câu Nhận biết + 25 câu Thông hiểu về Chất dẻo, Tơ, Cao su, Composite và Keo dán.',
         tags: [{ text: '4 lựa chọn', cls: 'tag-purple' }, { text: '100 câu', cls: 'tag-green' }],
-        getQuestions: () => window.QUIZ_B13_DATA.map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }))
+        getQuestions: () => (window.QUIZ_B13_DATA || []).map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }))
       },
       {
         id: 'b13-th', type: 'mcq', timeLimit: 20,
         title: 'Chuyên đề Thông hiểu Bài 13 (25 câu)',
         desc: 'Luyện chắc 25 câu phân loại Thông hiểu về tính chất, ứng dụng và nhận định đúng/sai.',
         tags: [{ text: 'Thông hiểu', cls: 'tag-amber' }, { text: '25 câu', cls: 'tag-green' }],
-        getQuestions: () => window.QUIZ_B13_DATA.filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }))
+        getQuestions: () => (window.QUIZ_B13_DATA || []).filter(q => q.level === 'thong-hieu').map(q => ({ ...q, qType: 'mcq', uid: 'b13m_' + q.id }))
       }
     ]
   }
 ];
 
-const SUBJECTS = [
-  {
-    id: 'toan-12', name: 'Toán học 12', ready: true,
-    desc: 'Lớp 12 (GK1, CK1, GK2, CK2) & Tốt nghiệp THPT — Chuẩn ma trận Bộ GD&ĐT (12-4-6 / 50 câu), chấm điểm tự động',
-    color: 'linear-gradient(135deg, #2563eb, #7c3aed)',
-    icon: '<path d="M4 19h16M5 15l4-8 4 5 4-9 3 6"/>',
-    foot: `${(window.MATH_EXAMS_INDEX?.length || 0)} đề • ${(window.MATH_EXAMS_INDEX || []).reduce((a, b) => a + b.n, 0).toLocaleString('vi-VN')} câu`
-  },
-  {
-    id: 'hoa-12', name: 'Hóa học 12', ready: true,
-    desc: 'Chương 4: Polymer — Bài 12 & Bài 13 (Lý thuyết 4 lựa chọn + Đúng/Sai)',
-    color: 'linear-gradient(135deg, #7c3aed, #059669)',
-    icon: '<path d="M9 3h6M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3"/>',
-    foot: '2 bài học • 226 câu'
-  },
-  {
-    id: 'vat-li-12', name: 'Vật lí 12', ready: true,
-    desc: 'Lớp 12 (GK1, CK1, GK2, CK2) & Tốt nghiệp THPT — Chuẩn ma trận Bộ GD&ĐT (18-4-6 / 40 câu), chấm điểm tự động',
-    color: 'linear-gradient(135deg, #ea580c, #f59e0b)',
-    icon: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/>',
-    foot: `${(window.PHYSICS_EXAMS_INDEX?.length || 0)} đề • ${(window.PHYSICS_EXAMS_INDEX || []).reduce((a, b) => a + b.n, 0).toLocaleString('vi-VN')} câu`
-  },
-  {
-    id: 'anh-12', name: 'Tiếng Anh 12', ready: false,
-    desc: 'Ngữ pháp, Từ vựng, Đọc hiểu & Sắp xếp câu chuẩn 2025...',
-    color: 'linear-gradient(135deg, #db2777, #f43f5e)',
-    icon: '<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
-    foot: 'Đang cập nhật nội dung'
-  },
-  {
-    id: 'van-12', name: 'Ngữ văn 12', ready: false,
-    desc: 'Đọc hiểu văn bản, Kiến thức tiếng Việt & Tác phẩm...',
-    color: 'linear-gradient(135deg, #4f46e5, #818cf8)',
-    icon: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
-    foot: 'Đang cập nhật nội dung'
-  },
-  {
-    id: 'dgnl', name: 'Đánh giá năng lực', ready: false,
-    desc: 'Tư duy định lượng, Tư duy định tính, Logic & Giải quyết vấn đề ĐHQG...',
-    color: 'linear-gradient(135deg, #059669, #0d9488)',
-    icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
-    foot: 'Đang cập nhật nội dung'
-  }
+const SOON_SUBJECTS = [
+  { name: 'Tiếng Anh 12', note: 'Đọc hiểu • Ngữ pháp 2025' },
+  { name: 'Ngữ văn 12', note: 'Đọc hiểu • Nghị luận' },
+  { name: 'Đánh giá năng lực', note: 'ĐHQG HN & TP.HCM' }
 ];
 
-// ==================== APP STATE ====================
-let currentView = 'portal'; // 'portal' | 'math' | 'chem' | 'quiz' | 'split'
-let prevHub = 'portal';
-let hubSubject = 'toan'; // 'toan' | 'vat-li'
-let subjectFilterMode = 'all';
+// ==================== UNIFIED 3-SUBJECT CONFIG & STATE ====================
+let currentView = 'portal'; // 'portal' | 'hub' | 'quiz'
+let hubSubject = 'toan';    // 'toan' | 'vat-li' | 'hoa'
 let activeChemLesson = 'b12';
 let activeFormulaModalSub = 'toan';
-
 const EXAM_CACHE = {};
 
 function getHubConfig(subKey = hubSubject) {
   if (subKey === 'vat-li') {
     return {
-      key: 'vat-li', folder: 'physics', name: 'Vật lí 12', fullTitle: 'Vật lí 12 & Tốt nghiệp THPT',
+      key: 'vat-li', folder: 'physics', name: 'Vật lí 12',
+      shortName: 'Vật lí 12',
+      gradient: 'linear-gradient(135deg, #ea580c, #d97706)',
+      bannerCls: 'theme-physics',
+      examType: 'physics-moet',
+      defaultTl: 50,
+      matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50 phút) & CT cũ 2006 (40 TN)',
       catalog: window.PHYSICS_EXAMS_INDEX || [],
       formulas: window.PHYSICS_FORMULAS || []
     };
   }
+  if (subKey === 'hoa') {
+    return {
+      key: 'hoa', folder: 'chemistry', name: 'Hóa học 12',
+      shortName: 'Hóa học 12',
+      gradient: 'linear-gradient(135deg, #059669, #0d9488)',
+      bannerCls: 'theme-chem',
+      examType: 'chemistry-moet',
+      defaultTl: 50,
+      matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50 phút) & Chuyên đề Polymer SGK',
+      catalog: window.CHEMISTRY_EXAMS_INDEX || [],
+      formulas: window.CHEM_FORMULAS || []
+    };
+  }
   return {
-    key: 'toan', folder: 'math', name: 'Toán học 12', fullTitle: 'Toán học 12 & Tốt nghiệp THPT',
+    key: 'toan', folder: 'math', name: 'Toán học 12',
+    shortName: 'Toán 12',
+    gradient: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+    bannerCls: '',
+    examType: 'math-moet',
+    defaultTl: 90,
+    matrixDesc: 'GDPT 2018 (12 TN • 4 Đ/S • 6 TLN • 90 phút) & CT cũ 2006 (50 TN)',
     catalog: window.MATH_EXAMS_INDEX || [],
     formulas: window.MATH_FORMULAS || []
   };
@@ -276,22 +259,22 @@ function renderFormulaCardsHtml(formulas) {
   `).join('');
 }
 
-const mathState = {
-  cat: 'lop-12',     // 'lop-12' | 'tot-nghiep'
-  sub: 'gk1',        // 'gk1'|'ck1'|'gk2'|'ck2' or 'de-that'|'thi-thu'
+const hubState = {
+  cat: 'lop-12',    // 'lop-12' | 'tot-nghiep' | 'polymer' | 'formulas'
+  sub: 'gk1',       // 'gk1'|'ck1'|'gk2'|'ck2' or 'de-that'|'thi-thu'
   search: '',
+  chip: 'all',      // 'all'|'cur2018'|'cur2006'|'so'|'todo'|'done'|'saved'
   year: 'all',
   region: 'all',
   province: 'all',
-  status: 'all',
-  onlySo: false,
+  viewMode: localStorage.getItem('ont12_viewmode') || 'grid', // 'grid' | 'list'
   page: 1,
   perPage: 24
 };
 
 const quizState = {
   exam: null,
-  mode: 'practice', // 'practice' | 'exam'
+  mode: 'practice',
   questions: [],
   currentIdx: 0,
   answers: {},
@@ -301,137 +284,188 @@ const quizState = {
   limitSeconds: 90 * 60
 };
 
-const splitState = {
-  item: null,
-  answers: {},
-  seconds: 0,
-  limitSeconds: 90 * 60
-};
+// ==================== VIEW ROUTER & TOP NAVBAR ====================
+function updateNavActive() {
+  const activeNav = currentView === 'portal' ? 'portal' : hubSubject;
+  document.querySelectorAll('#navSubjects .nav-sub-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.nav === activeNav);
+  });
+}
 
-// ==================== VIEW ROUTER ====================
 function setView(view) {
   currentView = view;
-  ['portalView', 'mathView', 'subjectView', 'quizView'].forEach(id => {
+  ['portalView', 'mathView', 'quizView'].forEach(id => {
     document.getElementById(id).classList.add('hidden');
   });
-  const map = { portal: 'portalView', math: 'mathView', chem: 'subjectView', quiz: 'quizView' };
+  const map = { portal: 'portalView', hub: 'mathView', quiz: 'quizView' };
   document.getElementById(map[view]).classList.remove('hidden');
 
   const inExam = view === 'quiz';
-  document.getElementById('btnNavBack').classList.toggle('hidden', view === 'portal');
+  document.getElementById('btnNavBack').classList.toggle('hidden', !inExam);
   document.getElementById('timerBadge').classList.toggle('hidden', !inExam);
   document.getElementById('btnNavSubmit').classList.toggle('hidden', !inExam);
-  document.getElementById('navBackLabel').textContent =
-    inExam ? (prevHub === 'math' ? getHubConfig().name : prevHub === 'chem' ? 'Hóa học 12' : 'Trang chủ') : 'Trang chủ';
+  document.getElementById('navBackLabel').textContent = inExam ? getHubConfig().shortName : 'Trang chủ';
+  updateNavActive();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function showPortal() { renderPortal(); setView('portal'); }
-function openSubject(id) {
-  if (id === 'toan-12') {
-    hubSubject = 'toan'; prevHub = 'math'; mathState.cat = 'lop-12'; mathState.sub = 'gk1'; mathState.page = 1;
-    renderMathHub(); setView('math');
-  } else if (id === 'vat-li-12') {
-    hubSubject = 'vat-li'; prevHub = 'math'; mathState.cat = 'lop-12'; mathState.sub = 'gk1'; mathState.page = 1;
-    renderMathHub(); setView('math');
-  } else if (id === 'hoa-12') {
-    prevHub = 'chem'; renderChemSubject(); setView('chem');
+function showPortal() { renderPortal(document.getElementById('portalSearch').value); setView('portal'); }
+
+function jumpToSubject(subKey, cat = 'lop-12', sub = 'gk1') {
+  hubSubject = subKey;
+  const cfg = getHubConfig(subKey);
+  // Nếu vào Hóa học mà mục lop-12/gk1 chưa có đề nhưng có thi-thu hoặc polymer thì chọn thông minh
+  if (cat === 'lop-12' && cfg.catalog.length === 0 && subKey === 'hoa') {
+    hubState.cat = 'polymer';
+  } else {
+    hubState.cat = cat;
+    hubState.sub = sub;
   }
+  hubState.page = 1;
+  hubState.province = 'all';
+  hubState.search = '';
+  document.getElementById('mSearch').value = '';
+  renderHub();
+  setView('hub');
 }
 
-// ==================== 1. PORTAL RENDER ====================
+// ==================== 1. PORTAL RENDER (CLEAN & ACTIONABLE) ====================
 function renderPortal(query = '') {
   const q = query.trim().toLowerCase();
-  const mathIdx = window.MATH_EXAMS_INDEX || [];
-  const physIdx = window.PHYSICS_EXAMS_INDEX || [];
-  const totalExams = mathIdx.length + physIdx.length;
-  const totalQs = mathIdx.reduce((a, b) => a + b.n, 0) + physIdx.reduce((a, b) => a + b.n, 0) + 226;
+  const doneMap = Store.getDoneMap();
+  const cfgs = ['toan', 'vat-li', 'hoa'].map(k => getHubConfig(k));
+  const totalExams = cfgs.reduce((acc, c) => acc + c.catalog.length, 0) + 2;
+  const totalQs = cfgs.reduce((acc, c) => acc + c.catalog.reduce((a, b) => a + b.n, 0), 0) + 226;
+  const doneCnt = Object.keys(doneMap).length;
+
   document.getElementById('kpiTotalExams').textContent = totalExams.toLocaleString('vi-VN');
   document.getElementById('kpiTotalQs').textContent = totalQs.toLocaleString('vi-VN');
+  document.getElementById('kpiDoneExams').textContent = doneCnt.toLocaleString('vi-VN');
 
-  // Global quick search results (across both Math & Physics interactive exams)
+  // Global search across ALL 3 subjects
   const resWrap = document.getElementById('portalSearchResults');
   if (q.length >= 2) {
-    const allCat = [
-      ...mathIdx.map(x => ({ ...x, _sub: 'toan' })),
-      ...physIdx.map(x => ({ ...x, _sub: 'vat-li' }))
-    ];
+    const allCat = cfgs.flatMap(c => c.catalog.map(x => ({ ...x, _sub: c.key, _subName: c.shortName })));
     const matches = allCat.filter(x =>
-      x.t.toLowerCase().includes(q) || x.p.toLowerCase().includes(q)
-    ).slice(0, 6);
+      x.t.toLowerCase().includes(q) || x.p.toLowerCase().includes(q) || x._subName.toLowerCase().includes(q)
+    );
     if (matches.length) {
       resWrap.classList.remove('hidden');
-      document.getElementById('portalSearchGrid').innerHTML = matches.map(m => renderExamIndexCard(m, m._sub)).join('');
+      document.getElementById('portalSearchCount').textContent = `${matches.length} kết quả`;
+      document.getElementById('portalSearchGrid').innerHTML = matches.slice(0, 9).map((m, i) => renderExamCard(m, m._sub, i + 1, true)).join('');
     } else resWrap.classList.add('hidden');
   } else resWrap.classList.add('hidden');
 
-  // Quick 1-click picks (tự động chọn đề chuẩn Bộ GD&ĐT đầu tiên của Toán & Vật lí + Hóa Polymer)
-  const topMath = mathIdx.find(x => x.s === 'de-that' && x.cur === '2018') || mathIdx.find(x => x.cur === '2018') || mathIdx[0];
-  const topPhys = physIdx.find(x => x.s === 'de-that' && x.cur === '2018') || physIdx.find(x => x.cur === '2018') || physIdx[0];
+  // 3 Featured Active Subject Cards with Quick-Jump Pills
+  document.getElementById('activeSubjectGrid').innerHTML = cfgs.map(c => {
+    const cntTotal = c.catalog.length;
+    const qTotal = c.catalog.reduce((a, b) => a + b.n, 0) + (c.key === 'hoa' ? 226 : 0);
+    const doneSub = c.catalog.filter(x => doneMap[x.id]).length;
+    const pct = cntTotal ? Math.round((doneSub / cntTotal) * 100) : 0;
+    const cntOf = (cat, sub) => c.catalog.filter(x => x.c === cat && x.s === sub).length;
+
+    const pills = [
+      { label: 'Giữa HK1', cat: 'lop-12', sub: 'gk1', n: cntOf('lop-12', 'gk1') },
+      { label: 'Cuối HK1', cat: 'lop-12', sub: 'ck1', n: cntOf('lop-12', 'ck1') },
+      { label: 'Giữa HK2', cat: 'lop-12', sub: 'gk2', n: cntOf('lop-12', 'gk2') },
+      { label: 'Cuối HK2', cat: 'lop-12', sub: 'ck2', n: cntOf('lop-12', 'ck2') },
+      { label: 'Thi thử TN', cat: 'tot-nghiep', sub: 'thi-thu', n: cntOf('tot-nghiep', 'thi-thu') },
+      { label: 'Đề Bộ GD', cat: 'tot-nghiep', sub: 'de-that', n: cntOf('tot-nghiep', 'de-that') },
+    ].filter(p => p.n > 0);
+
+    const pillsHtml = pills.map(p =>
+      `<button class="qj-pill" onclick="jumpToSubject('${c.key}','${p.cat}','${p.sub}')">${p.label}<span>${p.n}</span></button>`
+    ).join('') + (c.key === 'hoa'
+      ? `<button class="qj-pill" onclick="jumpToSubject('hoa','polymer','b12')">Polymer SGK<span>2 bài</span></button>`
+      : '') + `<button class="qj-pill" onclick="jumpToSubject('${c.key}','formulas','')">Công thức</button>`;
+
+    return `
+      <div class="sub-portal-card">
+        <div class="sub-portal-head" style="background:${c.gradient};">
+          <div>
+            <h3>${c.name}</h3>
+            <p>${c.matrixDesc}</p>
+          </div>
+          <span class="sub-portal-badge">${cntTotal + (c.key === 'hoa' ? 2 : 0)} đề</span>
+        </div>
+        <div class="sub-portal-body">
+          <div class="sub-mini-prog">
+            <div class="sub-mini-prog-row">
+              <span>${qTotal.toLocaleString('vi-VN')} câu có đáp án</span>
+              <span>Đã làm ${doneSub}/${cntTotal}</span>
+            </div>
+            <div class="sub-mini-track"><div class="sub-mini-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="quick-jump-pills">${pillsHtml}</div>
+        </div>
+        <div class="sub-portal-foot">
+          <span style="font-size:12px;color:var(--text-muted);font-weight:600;">100% chấm điểm tự động</span>
+          <button class="btn btn-primary btn-sm" onclick="jumpToSubject('${c.key}','lop-12','gk1')">Vào kho đề →</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Quick 1-click picks (1 Toán + 1 Vật lí + 1 Hóa học)
+  const pickTop = idx => idx.find(x => x.s === 'de-that' && x.cur === '2018') || idx.find(x => x.cur === '2018') || idx[0];
+  const topMath = pickTop(window.MATH_EXAMS_INDEX || []);
+  const topPhys = pickTop(window.PHYSICS_EXAMS_INDEX || []);
+  const topChem = pickTop(window.CHEMISTRY_EXAMS_INDEX || []);
+
   const quickCards = [
     topMath ? `<div class="exam-card">
       <div>
-        <div class="exam-tags"><span class="tag tag-blue">Toán 12 • Chuẩn Bộ GD</span><span class="tag tag-amber">${topMath.mcq} TN • ${topMath.tf} Đ/S • ${topMath.sa} TLN</span></div>
+        <div class="exam-tags"><span class="tag tag-blue">Toán 12</span><span class="tag tag-purple">${topMath.mcq} TN • ${topMath.tf} Đ/S • ${topMath.sa} TLN</span></div>
         <h3>${topMath.t}</h3>
-        <p class="exam-desc">Ma trận chuẩn Bộ GD&amp;ĐT 90 phút (${topMath.n} câu) — chấm tự động, lưu sẵn đáp án &amp; dò câu sai.</p>
+        <p class="exam-desc">Chuẩn Bộ GD&amp;ĐT 90 phút — chấm tự động theo thang điểm 3,0 + 4,0 + 3,0.</p>
       </div>
       <div class="exam-foot">
         <span class="best-score">${Store.getBest(topMath.id) ? `Cao nhất: ${Store.getBest(topMath.id)}/10` : 'Chưa làm'}</span>
-        <button class="btn btn-primary" onclick="openInteractiveExam('toan','${topMath.id}')">Làm bài →</button>
+        <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('toan','${topMath.id}')">Làm ngay →</button>
       </div>
     </div>` : '',
     topPhys ? `<div class="exam-card">
       <div>
-        <div class="exam-tags"><span class="tag tag-amber">Vật lí 12 • Chuẩn Bộ GD</span><span class="tag tag-green">${topPhys.mcq} TN • ${topPhys.tf} Đ/S • ${topPhys.sa} TLN</span></div>
+        <div class="exam-tags"><span class="tag tag-amber">Vật lí 12</span><span class="tag tag-green">${topPhys.mcq} TN • ${topPhys.tf} Đ/S • ${topPhys.sa} TLN</span></div>
         <h3>${topPhys.t}</h3>
-        <p class="exam-desc">Ma trận chuẩn Bộ GD&amp;ĐT 50 phút (${topPhys.n} câu) — chấm tự động theo thang điểm 4,5 + 4,0 + 1,5.</p>
+        <p class="exam-desc">Chuẩn Bộ GD&amp;ĐT 50 phút — chấm tự động theo thang điểm 4,5 + 4,0 + 1,5.</p>
       </div>
       <div class="exam-foot">
         <span class="best-score">${Store.getBest(topPhys.id) ? `Cao nhất: ${Store.getBest(topPhys.id)}/10` : 'Chưa làm'}</span>
-        <button class="btn btn-primary" onclick="openInteractiveExam('vat-li','${topPhys.id}')">Làm bài →</button>
+        <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('vat-li','${topPhys.id}')">Làm ngay →</button>
       </div>
     </div>` : '',
-    `<div class="exam-card">
+    topChem ? `<div class="exam-card">
       <div>
-        <div class="exam-tags"><span class="tag tag-purple">Hóa 12 • Bài 12 &amp; 13</span><span class="tag tag-amber">12 TN + 2 Đ/S</span></div>
-        <h3>Đề Luyện Nhanh Polymer 15 Phút (Có giải thích)</h3>
-        <p class="exam-desc">Chọn nhanh Bài 12 (Đại cương Polymer) hoặc Bài 13 (Vật liệu Polymer) để ôn 14 câu nhẹ nhàng.</p>
+        <div class="exam-tags"><span class="tag tag-green">Hóa học 12</span><span class="tag tag-purple">${topChem.mcq} TN • ${topChem.tf} Đ/S • ${topChem.sa} TLN</span></div>
+        <h3>${topChem.t}</h3>
+        <p class="exam-desc">Chuẩn Bộ GD&amp;ĐT 50 phút — chấm tự động 4,5 + 4,0 + 1,5, kèm chuyên đề Polymer 15p.</p>
       </div>
       <div class="exam-foot">
-        <button class="btn" onclick="startChemExam('b12','b12-quick')">Bài 12 →</button>
-        <button class="btn btn-primary" onclick="startChemExam('b13','b13-quick')">Bài 13 →</button>
+        <button class="btn btn-sm" onclick="startChemExam('b12','b12-quick')">Polymer 15p</button>
+        <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('hoa','${topChem.id}')">Làm ngay →</button>
+      </div>
+    </div>` : `<div class="exam-card">
+      <div>
+        <div class="exam-tags"><span class="tag tag-green">Hóa học 12 • Polymer</span><span class="tag tag-amber">12 TN + 2 Đ/S</span></div>
+        <h3>Đề Luyện Nhanh Polymer 15 Phút (Bài 12 &amp; Bài 13)</h3>
+        <p class="exam-desc">Ôn nhanh 14 câu lý thuyết có giải thích chi tiết từng ý.</p>
+      </div>
+      <div class="exam-foot">
+        <button class="btn btn-sm" onclick="startChemExam('b12','b12-quick')">Bài 12 →</button>
+        <button class="btn btn-primary btn-sm" onclick="startChemExam('b13','b13-quick')">Bài 13 →</button>
       </div>
     </div>`
   ].filter(Boolean);
   document.getElementById('portalQuickGrid').innerHTML = quickCards.join('');
 
-  // Subjects 3x2 Matrix
-  const subs = SUBJECTS.filter(s => {
-    const okQ = !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q);
-    const okF = subjectFilterMode === 'all' || s.ready;
-    return okQ && okF;
-  });
-  document.getElementById('subjectGrid').innerHTML = subs.map(s => `
-    <button class="subject-card ${s.ready ? 'ready' : 'soon'}" ${s.ready ? `onclick="openSubject('${s.id}')"` : 'disabled'}>
-      <div>
-        <div class="subject-top">
-          <div class="subject-icon" style="background:${s.color}">
-            <svg class="icon" style="width:24px;height:24px;" viewBox="0 0 24 24">${s.icon}</svg>
-          </div>
-          <span class="status-pill ${s.ready ? 'status-live' : 'status-soon'}">${s.ready ? 'Đang mở' : 'Sắp ra mắt'}</span>
-        </div>
-        <h3 style="margin-top:14px;">${s.name}</h3>
-        <p>${s.desc}</p>
-      </div>
-      <div class="subject-foot">
-        <span>${s.foot}</span>
-        <span>${s.ready ? 'Vào ôn →' : ''}</span>
-      </div>
-    </button>
-  `).join('');
+  // Compact coming-soon strip
+  document.getElementById('soonStrip').innerHTML = `
+    <span><strong>Lộ trình mở rộng sắp tới:</strong></span>
+    <div class="soon-pills">${SOON_SUBJECTS.map(s => `<span class="soon-chip">${s.name} • ${s.note}</span>`).join('')}</div>
+  `;
 }
 
-// ==================== 2. MATH HUB (LỚP 12 & TỐT NGHIỆP THPT) ====================
+// ==================== 2. UNIFIED 3-SUBJECT HUB ====================
 const SUBTABS = {
   'lop-12': [
     { id: 'gk1', label: 'Giữa kì 1' },
@@ -440,217 +474,269 @@ const SUBTABS = {
     { id: 'ck2', label: 'Cuối kì 2' }
   ],
   'tot-nghiep': [
-    { id: 'de-that', label: 'Đề Thi Thật & Minh Họa (Bộ GD&ĐT)' },
-    { id: 'thi-thu', label: 'Đề Thi Thử Các Tỉnh Thành' }
+    { id: 'de-that', label: 'Đề Thi Thật & Minh Họa' },
+    { id: 'thi-thu', label: 'Đề Thi Thử Các Tỉnh' }
   ]
 };
 
-function renderMathHub() {
+function renderHub() {
   const cfg = getHubConfig();
   const catalog = cfg.catalog;
+  const doneMap = Store.getDoneMap();
+  const doneCount = catalog.filter(x => doneMap[x.id]).length;
+  const pct = catalog.length ? Math.round((doneCount / catalog.length) * 100) : 0;
 
-  document.getElementById('hubCrumb').textContent = cfg.fullTitle;
-  document.getElementById('hubTabLop12Title').textContent = `${cfg.name} (GK1 • CK1 • GK2 • CK2)`;
-  document.getElementById('hubTabFormulaTitle').textContent = `Sổ Tay Công Thức ${cfg.name}`;
+  // Update Banner
+  const banner = document.getElementById('hubBanner');
+  banner.className = 'hub-banner ' + cfg.bannerCls;
+  document.getElementById('hubKicker').textContent = `Kho đề tương tác chuẩn Bộ GD&ĐT • ${catalog.length} đề không trùng`;
+  document.getElementById('hubTitle').textContent = cfg.name;
+  document.getElementById('hubDesc').textContent = cfg.matrixDesc;
+  document.getElementById('hubProgressText').textContent = `${doneCount} / ${catalog.length} đề`;
+  document.getElementById('hubProgressFill').style.width = `${pct}%`;
 
-  document.querySelectorAll('#mathMainTabs button').forEach(b => {
-    b.classList.toggle('active', b.dataset.mcat === mathState.cat);
-  });
+  // Main tabs
+  const lop12Cnt = catalog.filter(x => x.c === 'lop-12').length;
+  const tnCnt = catalog.filter(x => x.c === 'tot-nghiep').length;
+  const mainTabs = [
+    { id: 'lop-12', label: 'Kiểm tra Lớp 12', cnt: lop12Cnt },
+    { id: 'tot-nghiep', label: 'Tốt nghiệp THPT', cnt: tnCnt },
+    ...(cfg.key === 'hoa' ? [{ id: 'polymer', label: 'Chuyên đề Polymer SGK', cnt: 2 }] : []),
+    { id: 'formulas', label: 'Sổ tay Công thức', cnt: (cfg.formulas || []).length }
+  ];
+  if (!mainTabs.some(t => t.id === hubState.cat)) hubState.cat = mainTabs[0].id;
+
+  document.getElementById('mathMainTabs').innerHTML = mainTabs.map(t => `
+    <button class="hub-main-btn ${t.id === hubState.cat ? 'active' : ''}" onclick="selectHubMain('${t.id}')">
+      <span>${t.label}</span><span class="hub-main-cnt">${t.cnt}</span>
+    </button>
+  `).join('');
 
   const formulaSec = document.getElementById('hubFormulaSection');
+  const chemSec = document.getElementById('hubChemLessonsSection');
   const examsWrap = document.getElementById('hubExamsWrapper');
-  if (mathState.cat === 'formulas') {
+  formulaSec.classList.add('hidden');
+  chemSec.classList.add('hidden');
+  examsWrap.classList.add('hidden');
+
+  if (hubState.cat === 'formulas') {
     formulaSec.classList.remove('hidden');
-    examsWrap.classList.add('hidden');
     formulaSec.innerHTML = renderFormulaCardsHtml(cfg.formulas);
     renderMathIn(formulaSec);
     return;
   }
-  formulaSec.classList.add('hidden');
-  examsWrap.classList.remove('hidden');
+  if (hubState.cat === 'polymer') {
+    chemSec.classList.remove('hidden');
+    renderChemPolymerSection();
+    return;
+  }
 
-  // Render sub-tabs with live counts
-  const subs = SUBTABS[mathState.cat];
-  if (!subs.some(x => x.id === mathState.sub)) mathState.sub = subs[0].id;
+  examsWrap.classList.remove('hidden');
+  const subs = SUBTABS[hubState.cat];
+  if (!subs.some(x => x.id === hubState.sub)) hubState.sub = subs[0].id;
   document.getElementById('mathSubTabs').innerHTML = subs.map(s => {
-    const cnt = catalog.filter(x => x.c === mathState.cat && x.s === s.id).length;
-    return `<button class="subtab-btn ${s.id === mathState.sub ? 'active' : ''}" onclick="selectMathSub('${s.id}')">${s.label}<span class="subtab-count">(${cnt})</span></button>`;
+    const cnt = catalog.filter(x => x.c === hubState.cat && x.s === s.id).length;
+    return `<button class="subtab-btn ${s.id === hubState.sub ? 'active' : ''}" onclick="selectHubSub('${s.id}')">${s.label}<span class="subtab-count">(${cnt})</span></button>`;
   }).join('');
 
-  // Show/hide province & region filters when appropriate
-  const showGeo = mathState.sub !== 'de-that';
-  document.getElementById('mRegion').classList.toggle('hidden', !showGeo);
-  document.getElementById('mProvince').classList.toggle('hidden', !showGeo);
-
-  // Populate province dropdown dynamically
+  // Populate province dropdown ONLY if real provinces exist
   const provSel = document.getElementById('mProvince');
+  const regSel = document.getElementById('mRegion');
   const provs = [...new Set(catalog
-    .filter(x => x.c === mathState.cat && x.s === mathState.sub && (mathState.region === 'all' || x.r === mathState.region) && x.p !== 'Toàn quốc' && x.p !== 'Tuyển chọn chuẩn')
+    .filter(x => x.c === hubState.cat && x.s === hubState.sub && (hubState.region === 'all' || x.r === hubState.region) && x.p && x.p !== 'Toàn quốc' && x.p !== 'Bộ GD&ĐT')
     .map(x => x.p))].sort((a, b) => a.localeCompare(b, 'vi'));
-  const prevProv = mathState.province;
+  const hasGeo = hubState.sub !== 'de-that' && provs.length > 0;
+  regSel.classList.toggle('hidden', !hasGeo);
+  provSel.classList.toggle('hidden', !hasGeo);
+  const prevProv = hubState.province;
   provSel.innerHTML = `<option value="all">Tất cả tỉnh/thành (${provs.length})</option>` +
     provs.map(p => `<option value="${p}" ${p === prevProv ? 'selected' : ''}>${p}</option>`).join('');
-  if (prevProv !== 'all' && !provs.includes(prevProv)) mathState.province = 'all';
+  if (prevProv !== 'all' && !provs.includes(prevProv)) hubState.province = 'all';
 
-  renderMathCatalogList();
+  // Sync chip UI & view mode UI
+  document.querySelectorAll('#hubFilterChips .f-chip').forEach(b => b.classList.toggle('active', b.dataset.chip === hubState.chip));
+  document.querySelectorAll('#viewModeSwitch button').forEach(b => b.classList.toggle('active', b.dataset.vm === hubState.viewMode));
+
+  renderHubCatalogList();
 }
 
-function selectMathSub(sub) {
-  mathState.sub = sub;
-  mathState.page = 1;
-  mathState.province = 'all';
-  renderMathHub();
+function selectHubMain(cat) {
+  hubState.cat = cat;
+  if (SUBTABS[cat]) hubState.sub = SUBTABS[cat][0].id;
+  hubState.page = 1;
+  hubState.province = 'all';
+  renderHub();
 }
 
-function renderExamIndexCard(item, subKey = hubSubject) {
+function selectHubSub(sub) {
+  hubState.sub = sub;
+  hubState.page = 1;
+  hubState.province = 'all';
+  renderHub();
+}
+
+function getFilteredHubExams() {
+  const cfg = getHubConfig();
+  const doneMap = Store.getDoneMap();
+  const bm = Store.getBookmarks();
+  const q = hubState.search.trim().toLowerCase();
+
+  return cfg.catalog.filter(x => {
+    if (x.c !== hubState.cat || x.s !== hubState.sub) return false;
+    if (hubState.chip === 'cur2018' && x.cur !== '2018') return false;
+    if (hubState.chip === 'cur2006' && x.cur !== '2006') return false;
+    if (hubState.chip === 'so' && !x.so) return false;
+    if (hubState.chip === 'done' && !doneMap[x.id]) return false;
+    if (hubState.chip === 'todo' && doneMap[x.id]) return false;
+    if (hubState.chip === 'saved' && !bm[x.id]) return false;
+    if (hubState.year !== 'all' && String(x.y) !== hubState.year) return false;
+    if (hubState.sub !== 'de-that') {
+      if (hubState.region !== 'all' && x.r !== hubState.region) return false;
+      if (hubState.province !== 'all' && x.p !== hubState.province) return false;
+    }
+    if (q && !x.t.toLowerCase().includes(q) && !x.p.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderExamCard(item, subKey, seqNum, showSubBadge = false) {
   const saved = !!Store.getBookmarks()[item.id];
   const done = Store.getDoneMap()[item.id];
   const best = Store.getBest(item.id);
+  const subLabel = subKey === 'vat-li' ? 'Vật lí 12' : subKey === 'hoa' ? 'Hóa 12' : 'Toán 12';
   const curTag = item.cur === '2018'
-    ? '<span class="tag tag-purple">CT mới 2018</span>'
-    : '<span class="tag tag-amber">CT cũ</span>';
-  const soTag = item.so ? '<span class="tag tag-green">Sở GD&amp;ĐT</span>' : '';
-  const partsDesc = [
-    item.mcq ? `${item.mcq} TN` : '',
-    item.tf ? `${item.tf} Đ/S` : '',
-    item.sa ? `${item.sa} TLN` : ''
-  ].filter(Boolean).join(' • ');
+    ? '<span class="tag tag-purple">2018</span>'
+    : '<span class="tag tag-amber">2006</span>';
+  const soTag = item.so ? '<span class="tag tag-green">Sở GD</span>' : '';
+  const partsDesc = [item.mcq ? `${item.mcq} TN` : '', item.tf ? `${item.tf} Đ/S` : '', item.sa ? `${item.sa} TLN` : ''].filter(Boolean).join(' • ');
+  const provText = (item.p && item.p !== 'Toàn quốc') ? item.p : '';
 
   return `
     <div class="exam-card">
       <div>
         <div class="exam-top-row">
           <div class="exam-tags">
-            <span class="tag tag-blue">${item.y}</span>
+            ${showSubBadge ? `<span class="tag tag-blue">${subLabel}</span>` : `<span class="tag tag-blue">#${String(seqNum).padStart(2, '0')} • ${item.y}</span>`}
             ${curTag}${soTag}
           </div>
           <button class="btn-star ${saved ? 'saved' : ''}" onclick="toggleExamStar('${item.id}')" title="Lưu đề yêu thích">★</button>
         </div>
         <h3>${item.t}</h3>
-        <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">${partsDesc} • ${item.tl} phút</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${partsDesc} • ${item.tl} phút${provText ? ` • ${provText}` : ''}</div>
       </div>
       <div class="exam-foot">
         <div class="exam-meta">
-          <span>${item.p}</span>
-          <span style="color:var(--accent);">• Có đáp án &amp; lời giải</span>
-          ${best ? `<span style="color:var(--primary);">• Cao nhất: ${best}/10</span>` : (done ? '<span style="color:var(--primary);">• Đã làm</span>' : '')}
+          ${best ? `<span style="color:var(--accent);font-weight:800;">Cao nhất: ${best}/10</span>` : (done ? '<span style="color:var(--primary);">Đã làm</span>' : '<span>Chưa làm</span>')}
         </div>
-        <button class="btn btn-primary" onclick="openInteractiveExam('${subKey}','${item.id}')">Làm bài ngay →</button>
+        <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('${subKey}','${item.id}')">Làm bài →</button>
       </div>
-    </div>
-  `;
+    </div>`;
 }
 
-function renderMathCatalogList() {
+function renderExamRow(item, subKey, seqNum) {
+  const saved = !!Store.getBookmarks()[item.id];
+  const best = Store.getBest(item.id);
+  const curTag = item.cur === '2018' ? '<span class="tag tag-purple">2018</span>' : '<span class="tag tag-amber">2006</span>';
+  const soTag = item.so ? '<span class="tag tag-green">Sở GD</span>' : '';
+  const partsDesc = [item.mcq ? `${item.mcq} TN` : '', item.tf ? `${item.tf} Đ/S` : '', item.sa ? `${item.sa} TLN` : ''].filter(Boolean).join(' • ');
+  const provText = (item.p && item.p !== 'Toàn quốc') ? ` • ${item.p}` : '';
+
+  return `
+    <div class="exam-row">
+      <div class="exam-row-main">
+        <div class="exam-num-badge">${String(seqNum).padStart(2, '0')}</div>
+        <div class="exam-row-info">
+          <div class="exam-row-title" title="${item.t.replace(/"/g, '&quot;')}">${item.t}</div>
+          <div class="exam-row-sub">
+            <span>${item.y}</span>${curTag}${soTag}
+            <span>${partsDesc} (${item.tl}p)${provText}</span>
+            ${best ? `<strong style="color:var(--accent);">• ${best}/10</strong>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="exam-row-actions">
+        <button class="btn-star ${saved ? 'saved' : ''}" onclick="toggleExamStar('${item.id}')" title="Lưu đề">★</button>
+        <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('${subKey}','${item.id}')">Làm bài →</button>
+      </div>
+    </div>`;
+}
+
+function renderHubCatalogList() {
   const cfg = getHubConfig();
-  const catalog = cfg.catalog;
-  const doneMap = Store.getDoneMap();
-  const bm = Store.getBookmarks();
-  const q = mathState.search.trim().toLowerCase();
+  const filtered = getFilteredHubExams();
 
-  const filtered = catalog.filter(x => {
-    if (x.c !== mathState.cat || x.s !== mathState.sub) return false;
-    if (mathState.year !== 'all' && String(x.y) !== mathState.year) return false;
-    if (mathState.sub !== 'de-that') {
-      if (mathState.region !== 'all' && x.r !== mathState.region) return false;
-      if (mathState.province !== 'all' && x.p !== mathState.province) return false;
-    }
-    if (mathState.onlySo && !x.so) return false;
-    if (mathState.status === 'done' && !doneMap[x.id]) return false;
-    if (mathState.status === 'todo' && doneMap[x.id]) return false;
-    if (mathState.status === 'saved' && !bm[x.id]) return false;
-    if (q && !x.t.toLowerCase().includes(q) && !x.p.toLowerCase().includes(q)) return false;
-    return true;
-  });
+  document.getElementById('mathResultCount').textContent = `${filtered.length} đề`;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / hubState.perPage));
+  if (hubState.page > totalPages) hubState.page = 1;
+  const start = (hubState.page - 1) * hubState.perPage;
+  const slice = filtered.slice(start, start + hubState.perPage);
 
-  document.getElementById('mathResultCount').textContent = `${filtered.length} đề tương tác (không trùng)`;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / mathState.perPage));
-  if (mathState.page > totalPages) mathState.page = 1;
-  const start = (mathState.page - 1) * mathState.perPage;
-  const slice = filtered.slice(start, start + mathState.perPage);
+  const grid = document.getElementById('mathCatalogGrid');
+  grid.className = hubState.viewMode === 'list' ? 'exam-list' : 'exam-grid-3';
+  grid.innerHTML = slice.length
+    ? slice.map((x, idx) => hubState.viewMode === 'list'
+        ? renderExamRow(x, cfg.key, start + idx + 1)
+        : renderExamCard(x, cfg.key, start + idx + 1, false)
+      ).join('')
+    : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Chưa có đề phù hợp với bộ lọc hiện tại. Bấm "Tất cả" hoặc đổi phân mục nhé!</div>';
 
-  document.getElementById('mathCatalogGrid').innerHTML = slice.length
-    ? slice.map(x => renderExamIndexCard(x, cfg.key)).join('')
-    : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Không tìm thấy đề phù hợp với bộ lọc hiện tại.</div>';
-
-  // Pagination
   const pag = document.getElementById('mathPagination');
   if (totalPages <= 1) { pag.innerHTML = ''; return; }
   pag.innerHTML = `
-    <button class="btn" ${mathState.page <= 1 ? 'disabled' : ''} onclick="goMathPage(${mathState.page - 1})">← Trang trước</button>
-    <span style="font-size:13px;font-weight:700;padding:0 8px;">Trang ${mathState.page} / ${totalPages}</span>
-    <button class="btn" ${mathState.page >= totalPages ? 'disabled' : ''} onclick="goMathPage(${mathState.page + 1})">Trang sau →</button>
+    <button class="btn btn-sm" ${hubState.page <= 1 ? 'disabled' : ''} onclick="goHubPage(${hubState.page - 1})">← Trang trước</button>
+    <span style="font-size:13px;font-weight:700;padding:0 8px;">Trang ${hubState.page} / ${totalPages}</span>
+    <button class="btn btn-sm" ${hubState.page >= totalPages ? 'disabled' : ''} onclick="goHubPage(${hubState.page + 1})">Trang sau →</button>
   `;
 }
 
-function goMathPage(p) {
-  mathState.page = p;
-  renderMathCatalogList();
-  window.scrollTo({ top: 240, behavior: 'smooth' });
+function goHubPage(p) {
+  hubState.page = p;
+  renderHubCatalogList();
+  window.scrollTo({ top: 180, behavior: 'smooth' });
 }
 
 function toggleExamStar(id) {
   Store.toggleBookmark(id);
-  if (currentView === 'math') renderMathCatalogList();
+  if (currentView === 'hub') renderHubCatalogList();
   else if (currentView === 'portal') renderPortal(document.getElementById('portalSearch').value);
 }
 
-// ==================== 3. CHEMISTRY SUBJECT VIEW ====================
-function renderChemSubject() {
-  const tabsHtml = CHEM_LESSONS.map(l => `
-    <button class="lesson-tab ${l.id === activeChemLesson ? 'active' : ''}" onclick="selectChemLesson('${l.id}')">
-      <div class="lesson-tab-kicker">${l.kicker}</div>
-      <div class="lesson-tab-title">${l.title}</div>
-      <div class="lesson-tab-meta">${l.meta}</div>
-    </button>
-  `).join('') + `
-    <button class="lesson-tab ${activeChemLesson === 'formulas' ? 'active' : ''}" onclick="selectChemLesson('formulas')">
-      <div class="lesson-tab-kicker">Tra cứu nhanh</div>
-      <div class="lesson-tab-title">Sổ Tay Công Thức Hóa 12</div>
-      <div class="lesson-tab-meta">Đầy đủ công thức SGK + mở rộng (5 chương)</div>
-    </button>
-  `;
-  document.getElementById('lessonTabs').innerHTML = tabsHtml;
-
-  const fSec = document.getElementById('chemFormulaSection');
-  const eWrap = document.getElementById('chemExamsWrapper');
-  if (activeChemLesson === 'formulas') {
-    fSec.classList.remove('hidden');
-    eWrap.classList.add('hidden');
-    fSec.innerHTML = renderFormulaCardsHtml(window.CHEM_FORMULAS || []);
-    renderMathIn(fSec);
-    return;
-  }
-  fSec.classList.add('hidden');
-  eWrap.classList.remove('hidden');
-
+function renderChemPolymerSection() {
+  const sec = document.getElementById('hubChemLessonsSection');
   const les = CHEM_LESSONS.find(l => l.id === activeChemLesson) || CHEM_LESSONS[0];
-  document.getElementById('lessonExamsTitle').textContent = `${les.kicker}: ${les.title}`;
-  document.getElementById('subjectExamGrid').innerHTML = les.exams.map(e => `
-    <div class="exam-card ${e.featured ? 'featured' : ''}">
-      <div>
-        <div class="exam-tags">${e.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join('')}</div>
-        <h3>${e.title}</h3>
-        <p class="exam-desc">${e.desc}</p>
-      </div>
-      <div class="exam-foot">
-        <div>
-          <div class="exam-meta"><span>${e.getQuestions().length} câu</span><span>• ${e.timeLimit} phút</span><span>• Có đáp án</span></div>
-          <span class="best-score">${Store.getBest(e.id) ? `Cao nhất: ${Store.getBest(e.id)}/10` : 'Chưa làm'}</span>
-        </div>
-        <button class="btn btn-primary" onclick="startChemExam('${les.id}','${e.id}')">Làm bài →</button>
-      </div>
+  sec.innerHTML = `
+    <div class="subtabs-row">
+      ${CHEM_LESSONS.map(l => `
+        <button class="subtab-btn ${l.id === activeChemLesson ? 'active' : ''}" onclick="activeChemLesson='${l.id}';renderChemPolymerSection();">
+          ${l.kicker}: ${l.title} <span class="subtab-count">(${l.meta})</span>
+        </button>`).join('')}
     </div>
-  `).join('');
+    <div class="exam-grid">
+      ${les.exams.map(e => `
+        <div class="exam-card ${e.featured ? 'featured' : ''}">
+          <div>
+            <div class="exam-tags">${e.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join('')}</div>
+            <h3>${e.title}</h3>
+            <p class="exam-desc">${e.desc}</p>
+          </div>
+          <div class="exam-foot">
+            <div>
+              <div class="exam-meta"><span>${e.getQuestions().length} câu</span><span>• ${e.timeLimit} phút</span></div>
+              <span class="best-score">${Store.getBest(e.id) ? `Cao nhất: ${Store.getBest(e.id)}/10` : 'Chưa làm'}</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="startChemExam('${les.id}','${e.id}')">Làm bài →</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  `;
 }
-function selectChemLesson(id) { activeChemLesson = id; renderChemSubject(); }
 
-// ==================== 4. INTERACTIVE QUIZ ENGINE (MCQ + TF + SHORT + KATEX) ====================
+// ==================== 3. INTERACTIVE QUIZ ENGINE ====================
 function startChemExam(lesId, examId) {
   const les = CHEM_LESSONS.find(l => l.id === lesId);
   const exam = les?.exams.find(e => e.id === examId);
   if (!exam) return;
-  prevHub = 'chem';
+  hubSubject = 'hoa';
   activeChemLesson = lesId;
   launchInteractiveQuiz({
     id: exam.id, title: exam.title, type: exam.type,
@@ -660,7 +746,6 @@ function startChemExam(lesId, examId) {
 }
 
 const ATLAS_IMG_CACHE = {};
-
 function preloadAtlasPages(pages) {
   if (!Array.isArray(pages)) return;
   pages.forEach(src => {
@@ -705,18 +790,11 @@ function renderCropSlicesInto(container, pages, crops) {
     };
 
     let img = ATLAS_IMG_CACHE[src];
-    if (!img) {
-      img = new Image();
-      img.src = src;
-      ATLAS_IMG_CACHE[src] = img;
-    }
-    if (img.complete && img.naturalWidth > 0) {
-      draw(img);
-    } else {
+    if (!img) { img = new Image(); img.src = src; ATLAS_IMG_CACHE[src] = img; }
+    if (img.complete && img.naturalWidth > 0) draw(img);
+    else {
       img.addEventListener('load', () => draw(img), { once: true });
-      img.addEventListener('error', () => {
-        loader.textContent = 'Không tải được hình câu hỏi. Vui lòng thử tải lại trang!';
-      }, { once: true });
+      img.addEventListener('error', () => { loader.textContent = 'Không tải được hình câu hỏi. Vui lòng thử tải lại trang!'; }, { once: true });
     }
   });
 }
@@ -724,7 +802,6 @@ function renderCropSlicesInto(container, pages, crops) {
 async function openInteractiveExam(subKey, examId) {
   hubSubject = subKey;
   const cfg = getHubConfig(subKey);
-  prevHub = 'math';
   const cacheKey = `${cfg.folder}/${examId}`;
   try {
     let data = EXAM_CACHE[cacheKey];
@@ -738,9 +815,9 @@ async function openInteractiveExam(subKey, examId) {
     launchInteractiveQuiz({
       id: data.id,
       title: data.title,
-      type: subKey === 'vat-li' ? 'physics-moet' : 'math-moet',
+      type: cfg.examType,
       curriculum: data.curriculum || '2018',
-      timeLimit: data.timeLimit || (subKey === 'vat-li' ? 50 : 90),
+      timeLimit: data.timeLimit || cfg.defaultTl,
       pages: data.pages || null,
       questions: data.questions.map(q => ({ ...q })),
       subject: cfg.name
@@ -760,11 +837,9 @@ function launchInteractiveQuiz(cfg) {
   quizState.seconds = 0;
   quizState.limitSeconds = (cfg.timeLimit || 90) * 60;
 
-  // Cập nhật nhãn nút Phòng thi theo đúng thời gian Bộ GD (90p Toán / 50p Lí / 15-45p Hóa)
   const examModeBtn = document.querySelector('#modeSwitch button[data-mode="exam"]');
   if (examModeBtn) examModeBtn.textContent = `Phòng thi ${cfg.timeLimit || 90}p`;
 
-  // Restore draft if exists
   try {
     const draft = JSON.parse(localStorage.getItem(`ont12_draft_${cfg.id}`) || 'null');
     if (draft && draft.answers && !cfg.id.includes('quick')) {
@@ -800,18 +875,13 @@ setInterval(() => {
     if (quizState.mode === 'exam') {
       const rem = quizState.limitSeconds - quizState.seconds;
       document.getElementById('timerText').textContent = formatTime(rem);
-      badge.classList.toggle('timer-warn', rem <= 15 * 60 && rem > 0);
+      badge.classList.toggle('timer-warn', rem <= 10 * 60 && rem > 0);
       if (rem <= 0) submitQuiz();
     } else {
       badge.classList.remove('timer-warn');
       document.getElementById('timerText').textContent = formatTime(quizState.seconds);
     }
     if (quizState.seconds % 5 === 0) saveQuizDraft();
-  } else if (currentView === 'split' && splitState.item) {
-    splitState.seconds++;
-    const rem = splitState.limitSeconds - splitState.seconds;
-    document.getElementById('timerText').textContent = formatTime(rem);
-    badge.classList.toggle('timer-warn', rem <= 15 * 60 && rem > 0);
   }
 }, 1000);
 
@@ -822,10 +892,7 @@ function checkShortAnswer(q, userVal) {
   return accepts.includes(clean);
 }
 
-function renderQuiz() {
-  renderQuestion();
-  renderPalette();
-}
+function renderQuiz() { renderQuestion(); renderPalette(); }
 
 function renderQuestion() {
   const card = document.getElementById('questionCard');
@@ -895,7 +962,6 @@ function renderQuestion() {
       bodyHtml += `<div class="explain-box"><strong>Đáp án &amp; Lời giải:</strong> ${q.explain}</div>`;
     }
   } else {
-    // SHORT ANSWER (Phần III)
     const val = quizState.answers[keyId] || '';
     const reveal = quizState.submitted || (quizState.mode === 'practice' && quizState.answers[keyId + '_checked']);
     const isOk = checkShortAnswer(q, val);
@@ -929,9 +995,7 @@ function renderQuestion() {
     </div>
   `;
 
-  if (isCropped) {
-    renderCropSlicesInto(document.getElementById('qCropFrame'), quizState.exam.pages, q.crops);
-  }
+  if (isCropped) renderCropSlicesInto(document.getElementById('qCropFrame'), quizState.exam.pages, q.crops);
   renderMathIn(card);
 
   card.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => {
@@ -1016,14 +1080,13 @@ function renderPalette() {
 function submitQuiz() {
   quizState.submitted = true;
   localStorage.removeItem(`ont12_draft_${quizState.exam.id}`);
-  // Thang điểm chuẩn Bộ GD&ĐT GDPT 2018:
-  //  - Toán 12 (12 TN x 0.25 = 3.0đ | 4 Đ/S x 1.0 = 4.0đ | 6 TLN x 0.5 = 3.0đ) -> Tổng 10.0đ
-  //  - Vật lí 12 (18 TN x 0.25 = 4.5đ | 4 Đ/S x 1.0 = 4.0đ | 6 TLN x 0.25 = 1.5đ) -> Tổng 10.0đ
-  //  - CT cũ 2006 (50 TN Toán x 0.2đ | 40 TN Lí x 0.25đ) -> Tổng 10.0đ
+  // Thang điểm chuẩn Bộ GD&ĐT GDPT 2018 & CT cũ 2006:
+  //  - Toán 12     : 12 TN x 0.25 + 4 Đ/S x 1.0 + 6 TLN x 0.5  = 10.0đ | CT 2006: 50 TN x 0.2đ
+  //  - Vật lí / Hóa: 18 TN x 0.25 + 4 Đ/S x 1.0 + 6 TLN x 0.25 = 10.0đ | CT 2006: 40 TN x 0.25đ
   const tfTable = [0, 0.1, 0.25, 0.5, 1.0];
-  const isMathMoet = quizState.exam.type === 'math-moet' || quizState.exam.type === 'math-3part';
-  const isPhysMoet = quizState.exam.type === 'physics-moet';
-  const isMoet = isMathMoet || isPhysMoet;
+  const isMathMoet = quizState.exam.type === 'math-moet';
+  const isSciMoet = quizState.exam.type === 'physics-moet' || quizState.exam.type === 'chemistry-moet';
+  const isMoet = isMathMoet || isSciMoet;
   let pts = 0, maxPts = 0, correct = 0, wrong = 0;
 
   quizState.questions.forEach(q => {
@@ -1040,7 +1103,7 @@ function submitQuiz() {
       pts += tfTable[r] * w;
       if (r === 4) correct++; else wrong++;
     } else {
-      const w = isPhysMoet ? 0.25 : 0.5;
+      const w = isSciMoet ? 0.25 : 0.5;
       maxPts += w;
       if (checkShortAnswer(q, quizState.answers[q.uid])) { pts += w; correct++; } else wrong++;
     }
@@ -1063,14 +1126,13 @@ function submitQuiz() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ==================== 5. MODALS: FORMULAS & STATS ====================
+// ==================== 4. MODALS: FORMULAS & STATS ====================
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 function renderFormulasModal(subKey = null) {
   if (subKey) activeFormulaModalSub = subKey;
-  else if (currentView === 'chem') activeFormulaModalSub = 'hoa';
-  else if (currentView === 'math' || currentView === 'split') activeFormulaModalSub = hubSubject;
+  else if (currentView === 'hub') activeFormulaModalSub = hubSubject;
   else if (currentView === 'quiz' && quizState.exam) {
     activeFormulaModalSub = quizState.exam.subject.includes('Hóa') ? 'hoa'
       : quizState.exam.subject.includes('Vật lí') ? 'vat-li' : 'toan';
@@ -1091,7 +1153,6 @@ function renderStatsModal() {
   const avg = totalExams ? (hist.reduce((a, b) => a + (b.score || 0), 0) / totalExams).toFixed(2) : '0.00';
   const totalMin = Math.round(hist.reduce((a, b) => a + (b.seconds || 0), 0) / 60);
 
-  // Simple SVG line chart for last 12 attempts
   const recent = hist.slice(0, 12).reverse();
   let chartSvg = '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:18px;">Chưa có lịch sử làm bài. Hãy làm 1 đề để xem biểu đồ tiến bộ nhé!</p>';
   if (recent.length >= 2) {
@@ -1126,7 +1187,7 @@ function renderStatsModal() {
       <div style="display:grid;gap:8px;">
         ${hist.slice(0, 15).map(h => `
           <div class="history-row">
-            <div><strong>${h.title}</strong><div style="font-size:11.5px;color:var(--text-muted);">${h.subject || 'Toán/Hóa 12'} • ${new Date(h.date).toLocaleString('vi-VN')}</div></div>
+            <div><strong>${h.title}</strong><div style="font-size:11.5px;color:var(--text-muted);">${h.subject || 'Lớp 12'} • ${new Date(h.date).toLocaleString('vi-VN')}</div></div>
             <span class="tag tag-green" style="font-size:13px;">${h.score}/10</span>
           </div>
         `).join('') || '<p style="font-size:13px;color:var(--text-muted);">Chưa có dữ liệu.</p>'}
@@ -1138,36 +1199,57 @@ function renderStatsModal() {
 
 // ==================== GLOBAL EVENTS ====================
 document.getElementById('btnLogoHome').addEventListener('click', showPortal);
+document.querySelectorAll('#navSubjects .nav-sub-btn').forEach(b => b.addEventListener('click', () => {
+  const nav = b.dataset.nav;
+  if (nav === 'portal') showPortal();
+  else jumpToSubject(nav, 'lop-12', 'gk1');
+}));
 document.getElementById('btnNavBack').addEventListener('click', () => {
-  if (currentView === 'quiz' || currentView === 'split') {
-    if (prevHub === 'math') { renderMathHub(); setView('math'); }
-    else if (prevHub === 'chem') { renderChemSubject(); setView('chem'); }
-    else showPortal();
-  } else showPortal();
+  renderHub();
+  setView('hub');
 });
 document.getElementById('portalSearch').addEventListener('input', e => renderPortal(e.target.value));
-document.querySelectorAll('#subjectFilter button').forEach(b => b.addEventListener('click', () => {
-  subjectFilterMode = b.dataset.sf;
-  document.querySelectorAll('#subjectFilter button').forEach(x => x.classList.toggle('active', x === b));
-  renderPortal(document.getElementById('portalSearch').value);
-}));
 
-// Math Hub events
-document.querySelectorAll('#mathMainTabs button').forEach(b => b.addEventListener('click', () => {
-  mathState.cat = b.dataset.mcat;
-  if (SUBTABS[mathState.cat]) mathState.sub = SUBTABS[mathState.cat][0].id;
-  mathState.page = 1;
-  mathState.province = 'all';
-  renderMathHub();
+// Hub filter & random picker events
+document.getElementById('btnRandomExam').addEventListener('click', () => {
+  const cfg = getHubConfig();
+  const doneMap = Store.getDoneMap();
+  const pool = (hubState.cat === 'lop-12' || hubState.cat === 'tot-nghiep') ? getFilteredHubExams() : cfg.catalog;
+  const todo = pool.filter(x => !doneMap[x.id]);
+  const pickFrom = todo.length ? todo : (pool.length ? pool : cfg.catalog);
+  if (!pickFrom.length) return alert('Mục này chưa có đề để bốc ngẫu nhiên!');
+  const chosen = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  openInteractiveExam(cfg.key, chosen.id);
+});
+document.getElementById('mSearch').addEventListener('input', e => { hubState.search = e.target.value; hubState.page = 1; renderHubCatalogList(); });
+document.querySelectorAll('#hubFilterChips .f-chip').forEach(b => b.addEventListener('click', () => {
+  hubState.chip = b.dataset.chip;
+  hubState.page = 1;
+  document.querySelectorAll('#hubFilterChips .f-chip').forEach(x => x.classList.toggle('active', x === b));
+  renderHubCatalogList();
 }));
-document.getElementById('mSearch').addEventListener('input', e => { mathState.search = e.target.value; mathState.page = 1; renderMathCatalogList(); });
-document.getElementById('mYear').addEventListener('change', e => { mathState.year = e.target.value; mathState.page = 1; renderMathCatalogList(); });
-document.getElementById('mRegion').addEventListener('change', e => { mathState.region = e.target.value; mathState.province = 'all'; mathState.page = 1; renderMathHub(); });
-document.getElementById('mProvince').addEventListener('change', e => { mathState.province = e.target.value; mathState.page = 1; renderMathCatalogList(); });
-document.getElementById('mStatus').addEventListener('change', e => { mathState.status = e.target.value; mathState.page = 1; renderMathCatalogList(); });
-document.getElementById('mOnlySo').addEventListener('change', e => { mathState.onlySo = e.target.checked; mathState.page = 1; renderMathCatalogList(); });
+document.getElementById('btnAdvFilter').addEventListener('click', () => {
+  document.getElementById('advFilterRow').classList.toggle('hidden');
+});
+document.getElementById('btnResetFilters').addEventListener('click', () => {
+  hubState.search = ''; hubState.chip = 'all'; hubState.year = 'all'; hubState.region = 'all'; hubState.province = 'all'; hubState.page = 1;
+  document.getElementById('mSearch').value = '';
+  document.getElementById('mYear').value = 'all';
+  document.getElementById('mRegion').value = 'all';
+  document.getElementById('mProvince').value = 'all';
+  renderHub();
+});
+document.querySelectorAll('#viewModeSwitch button').forEach(b => b.addEventListener('click', () => {
+  hubState.viewMode = b.dataset.vm;
+  localStorage.setItem('ont12_viewmode', hubState.viewMode);
+  document.querySelectorAll('#viewModeSwitch button').forEach(x => x.classList.toggle('active', x === b));
+  renderHubCatalogList();
+}));
+document.getElementById('mYear').addEventListener('change', e => { hubState.year = e.target.value; hubState.page = 1; renderHubCatalogList(); });
+document.getElementById('mRegion').addEventListener('change', e => { hubState.region = e.target.value; hubState.province = 'all'; hubState.page = 1; renderHub(); });
+document.getElementById('mProvince').addEventListener('change', e => { hubState.province = e.target.value; hubState.page = 1; renderHubCatalogList(); });
 
-// Quiz events
+// Quiz events & keyboard shortcuts
 document.querySelectorAll('#modeSwitch button').forEach(b => b.addEventListener('click', () => {
   if (quizState.submitted) return;
   quizState.mode = b.dataset.mode;
@@ -1186,10 +1268,7 @@ document.getElementById('btnResetSide').addEventListener('click', () => launchIn
 document.getElementById('btnReviewWrong').addEventListener('click', () => {
   const wrongList = quizState.questions.filter(q => {
     if (q.qType === 'mcq') return quizState.answers[q.uid] !== q.answer;
-    if (q.qType === 'tf') {
-      const obj = quizState.answers[q.uid] || {};
-      return q.items.some((it, i) => obj[i] !== it.answer);
-    }
+    if (q.qType === 'tf') { const obj = quizState.answers[q.uid] || {}; return q.items.some((it, i) => obj[i] !== it.answer); }
     return !checkShortAnswer(q, quizState.answers[q.uid]);
   });
   if (!wrongList.length) return alert('Xuất sắc! Không có câu nào sai để dò cả!');
@@ -1202,10 +1281,7 @@ document.getElementById('btnReviewWrong').addEventListener('click', () => {
 document.getElementById('btnRetryWrong').addEventListener('click', () => {
   const wrongList = quizState.questions.filter(q => {
     if (q.qType === 'mcq') return quizState.answers[q.uid] !== q.answer;
-    if (q.qType === 'tf') {
-      const obj = quizState.answers[q.uid] || {};
-      return q.items.some((it, i) => obj[i] !== it.answer);
-    }
+    if (q.qType === 'tf') { const obj = quizState.answers[q.uid] || {}; return q.items.some((it, i) => obj[i] !== it.answer); }
     return !checkShortAnswer(q, quizState.answers[q.uid]);
   });
   if (!wrongList.length) return alert('Tuyệt vời! Không có câu nào sai cả!');
@@ -1219,6 +1295,11 @@ document.getElementById('btnRetryWrong').addEventListener('click', () => {
 document.getElementById('mPrev').addEventListener('click', () => goTo(quizState.currentIdx - 1));
 document.getElementById('mNext').addEventListener('click', () => goTo(quizState.currentIdx + 1));
 document.getElementById('mPalette').addEventListener('click', () => document.getElementById('paletteSidebar').scrollIntoView({ behavior: 'smooth' }));
+document.addEventListener('keydown', e => {
+  if (currentView !== 'quiz' || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowLeft') goTo(quizState.currentIdx - 1);
+  else if (e.key === 'ArrowRight') goTo(quizState.currentIdx + 1);
+});
 
 // Modals & Theme
 document.getElementById('btnOpenFormulas').addEventListener('click', () => renderFormulasModal());

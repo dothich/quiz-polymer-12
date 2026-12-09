@@ -54,7 +54,7 @@ def audit_subject(subj: str, fix_orphans: bool = False):
         return 1
 
     raw_js = open(idx_path, encoding='utf-8').read()
-    m = re.search(r'window\.(?:MATH|PHYSICS)_EXAMS_INDEX\s*=\s*(\[.*\]);', raw_js, re.S)
+    m = re.search(r'window\.(?:MATH|PHYSICS|CHEMISTRY)_EXAMS_INDEX\s*=\s*(\[.*\]);', raw_js, re.S)
     if not m:
         print(f'  [FATAL] Cannot parse JS index array in {idx_path}')
         return 1
@@ -199,6 +199,9 @@ def audit_subject(subj: str, fix_orphans: bool = False):
 
 if __name__ == '__main__':
     fix = '--fix-orphans' in sys.argv
-    e1 = audit_subject('math', fix_orphans=fix)
-    e2 = audit_subject('physics', fix_orphans=fix)
-    sys.exit(1 if (e1 + e2) > 0 else 0)
+    errs = 0
+    for s in ('math', 'physics', 'chemistry'):
+        idx_p = os.path.join(PROJECT_ROOT, 'data', 'exams', f'{s}-index.js')
+        if os.path.exists(idx_p):
+            errs += audit_subject(s, fix_orphans=fix)
+    sys.exit(1 if errs > 0 else 0)
