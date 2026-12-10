@@ -841,6 +841,31 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: #fff;
   border-color: transparent;
 }
+.qj-pill.theory-pill {
+  background: rgba(14, 165, 233, 0.12);
+  border-color: rgba(14, 165, 233, 0.38);
+  color: #0284c7;
+}
+[data-theme="dark"] .qj-pill.theory-pill { color: #38bdf8; }
+.qj-pill.theory-pill:hover { background: #0284c7; color: #fff; border-color: #0284c7; }
+.hub-main-btn.theory-tab { border-color: rgba(14, 165, 233, 0.42); color: #0284c7; }
+[data-theme="dark"] .hub-main-btn.theory-tab { color: #38bdf8; }
+.hub-main-btn.theory-tab.active {
+  background: linear-gradient(135deg, #0284c7, #ea580c);
+  color: #fff;
+  border-color: transparent;
+}
+.theory-banner-note {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-left: 4px solid #0284c7;
+  border-radius: 14px;
+  padding: 13px 16px;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+.theory-banner-note strong { color: var(--text); }
 .exam-card.special-card { border-color: rgba(217, 119, 6, 0.38); }
 .exam-card.special-card:hover { border-color: var(--warn); }
 

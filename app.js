@@ -207,10 +207,17 @@ const ACTIVE_SUBJECT_KEYS = ['toan', 'vat-li', 'hoa', 'anh'];
 let currentView = 'portal'; // 'portal' | 'hub' | 'quiz'
 let hubSubject = 'toan';    // 'toan' | 'vat-li' | 'hoa' | 'anh'
 let activeChemLesson = 'b12';
+let activePhysTheoryTab = 'all';
 let activeFormulaModalSub = 'toan';
 let portalSpecialFilter = 'all';
 let passageCollapsed = false;
 const EXAM_CACHE = {};
+
+function getPhysTheoryStats() {
+  const bank = window.PHYSICS_THEORY_BANK || [];
+  const totalQs = bank.reduce((acc, ch) => acc + (ch.mcq?.length || 0) + (ch.tf?.length || 0), 0);
+  return { chapters: bank.length, totalQs };
+}
 
 function getHubConfig(subKey = hubSubject) {
   if (subKey === 'vat-li') {
@@ -349,6 +356,7 @@ function jumpToSubject(subKey, cat = 'lop-12', sub = 'gk1') {
     }
   } else {
     hubState.cat = cat;
+    if (cat === 'ly-thuyet' && sub) activePhysTheoryTab = sub;
     if (cat === 'lop-12' && !cfg.catalog.some(x => x.c === 'lop-12' && x.s === sub)) {
       const firstSub = (SUBTABS['lop-12'] || []).find(s => cfg.catalog.some(x => x.c === 'lop-12' && x.s === s.id));
       hubState.sub = firstSub ? firstSub.id : sub;
@@ -397,8 +405,9 @@ function renderPortal(query = '') {
   const q = query.trim().toLowerCase();
   const doneMap = Store.getDoneMap();
   const cfgs = ACTIVE_SUBJECT_KEYS.map(k => getHubConfig(k));
-  const totalExams = cfgs.reduce((acc, c) => acc + c.catalog.length, 0) + 2;
-  const totalQs = cfgs.reduce((acc, c) => acc + c.catalog.reduce((a, b) => a + b.n, 0), 0) + 226;
+  const ptStats = getPhysTheoryStats();
+  const totalExams = cfgs.reduce((acc, c) => acc + c.catalog.length, 0) + 2 + ptStats.chapters;
+  const totalQs = cfgs.reduce((acc, c) => acc + c.catalog.reduce((a, b) => a + b.n, 0), 0) + 226 + ptStats.totalQs;
   const doneCnt = Object.keys(doneMap).length;
 
   const kpiSub = document.getElementById('kpiSubjects');
@@ -424,7 +433,8 @@ function renderPortal(query = '') {
   // 4 Featured Active Subject Cards (2x2) with Quick-Jump Pills
   document.getElementById('activeSubjectGrid').innerHTML = cfgs.map(c => {
     const cntTotal = c.catalog.length;
-    const qTotal = c.catalog.reduce((a, b) => a + b.n, 0) + (c.key === 'hoa' ? 226 : 0);
+    const extraExams = c.key === 'hoa' ? 2 : (c.key === 'vat-li' ? ptStats.chapters : 0);
+    const qTotal = c.catalog.reduce((a, b) => a + b.n, 0) + (c.key === 'hoa' ? 226 : (c.key === 'vat-li' ? ptStats.totalQs : 0));
     const doneSub = c.catalog.filter(x => doneMap[x.id]).length;
     const pct = cntTotal ? Math.round((doneSub / cntTotal) * 100) : 0;
     const cntOf = (cat, sub) => c.catalog.filter(x => x.c === cat && x.s === sub).length;
@@ -442,7 +452,10 @@ function renderPortal(query = '') {
     const spPillHtml = spCnt > 0
       ? `<button class="qj-pill special-pill" onclick="jumpToSubject('${c.key}','dac-biet','empire')">★ Đặc biệt<span>${spCnt}</span></button>`
       : '';
-    const pillsHtml = spPillHtml + pills.map(p =>
+    const physTheoryPillHtml = c.key === 'vat-li' && ptStats.chapters > 0
+      ? `<button class="qj-pill theory-pill" onclick="jumpToSubject('vat-li','ly-thuyet','all')">Đề Lý thuyết<span>${ptStats.chapters} ch.</span></button>`
+      : '';
+    const pillsHtml = spPillHtml + physTheoryPillHtml + pills.map(p =>
       `<button class="qj-pill" onclick="jumpToSubject('${c.key}','${p.cat}','${p.sub}')">${p.label}<span>${p.n}</span></button>`
     ).join('') + (c.key === 'hoa'
       ? `<button class="qj-pill" onclick="jumpToSubject('hoa','polymer','b12')">Polymer SGK<span>2 bài</span></button>`
@@ -455,7 +468,7 @@ function renderPortal(query = '') {
             <h3>${c.name}</h3>
             <p>${c.matrixDesc}</p>
           </div>
-          <span class="sub-portal-badge">${cntTotal + (c.key === 'hoa' ? 2 : 0)} đề</span>
+          <span class="sub-portal-badge">${cntTotal + extraExams} đề</span>
         </div>
         <div class="sub-portal-body">
           <div class="sub-mini-prog">
@@ -502,7 +515,7 @@ function renderPortal(query = '') {
         <p class="exam-desc">Chuẩn Bộ GD&amp;ĐT 50 phút — chấm tự động theo thang điểm 4,5 + 4,0 + 1,5.</p>
       </div>
       <div class="exam-foot">
-        <span class="best-score">${Store.getBest(topPhys.id) ? `Cao nhất: ${Store.getBest(topPhys.id)}/10` : 'Chưa làm'}</span>
+        <button class="btn btn-sm" onclick="startPhysTheoryExam('all','pt-all-moet')">Lý thuyết 25p</button>
         <button class="btn btn-primary btn-sm" onclick="openInteractiveExam('vat-li','${topPhys.id}')">Làm ngay →</button>
       </div>
     </div>` : '',
@@ -575,26 +588,30 @@ function renderHub() {
   const lop12Cnt = catalog.filter(x => x.c === 'lop-12').length;
   const tnCnt = catalog.filter(x => x.c === 'tot-nghiep').length;
   const spCnt = catalog.filter(x => x.c === 'dac-biet').length;
+  const ptStats = getPhysTheoryStats();
   const mainTabs = [
     { id: 'lop-12', label: 'Kiểm tra Lớp 12', cnt: lop12Cnt },
     { id: 'tot-nghiep', label: 'Tốt nghiệp THPT', cnt: tnCnt },
     { id: 'dac-biet', label: '★ Bài làm đặc biệt', cnt: spCnt, special: true },
+    ...(cfg.key === 'vat-li' && ptStats.chapters > 0 ? [{ id: 'ly-thuyet', label: 'Đề Lý thuyết', cnt: `${ptStats.totalQs} câu`, theory: true }] : []),
     ...(cfg.key === 'hoa' ? [{ id: 'polymer', label: 'Chuyên đề Polymer SGK', cnt: 2 }] : []),
     { id: 'formulas', label: cfg.formulaTabLabel || 'Sổ tay Công thức', cnt: (cfg.formulas || []).length }
   ];
   if (!mainTabs.some(t => t.id === hubState.cat)) hubState.cat = mainTabs[0].id;
 
   document.getElementById('mathMainTabs').innerHTML = mainTabs.map(t => `
-    <button class="hub-main-btn ${t.special ? 'special-tab ' : ''}${t.id === hubState.cat ? 'active' : ''}" onclick="selectHubMain('${t.id}')">
+    <button class="hub-main-btn ${t.special ? 'special-tab ' : ''}${t.theory ? 'theory-tab ' : ''}${t.id === hubState.cat ? 'active' : ''}" onclick="selectHubMain('${t.id}')">
       <span>${t.label}</span><span class="hub-main-cnt">${t.cnt}</span>
     </button>
   `).join('');
 
   const formulaSec = document.getElementById('hubFormulaSection');
   const chemSec = document.getElementById('hubChemLessonsSection');
+  const physTheorySec = document.getElementById('hubPhysTheorySection');
   const examsWrap = document.getElementById('hubExamsWrapper');
   formulaSec.classList.add('hidden');
   chemSec.classList.add('hidden');
+  if (physTheorySec) physTheorySec.classList.add('hidden');
   examsWrap.classList.add('hidden');
 
   if (hubState.cat === 'formulas') {
@@ -606,6 +623,11 @@ function renderHub() {
   if (hubState.cat === 'polymer') {
     chemSec.classList.remove('hidden');
     renderChemPolymerSection();
+    return;
+  }
+  if (hubState.cat === 'ly-thuyet') {
+    if (physTheorySec) physTheorySec.classList.remove('hidden');
+    renderPhysTheorySection();
     return;
   }
 
@@ -815,6 +837,154 @@ function renderChemPolymerSection() {
   `;
 }
 
+function getPhysTheoryExams(tabId) {
+  const bank = window.PHYSICS_THEORY_BANK || [];
+  if (!bank.length) return [];
+  if (tabId === 'all') {
+    const allMcq = bank.flatMap(ch => ch.mcq.map(q => ({ ...q, qType: 'mcq', uid: 'pt_' + q.id })));
+    const allTf = bank.flatMap(ch => ch.tf.map(q => ({ ...q, qType: 'tf', uid: 'pt_' + q.id })));
+    const allTh = allMcq.filter(q => q.level === 'thong-hieu');
+    return [
+      {
+        id: 'pt-all-moet', featured: true, timeLimit: 25,
+        title: 'Đề Tổng Ôn Lý Thuyết Chuẩn Bộ GD (18 Trắc nghiệm + 4 Đúng/Sai)',
+        desc: 'Bốc ngẫu nhiên phủ đều cả 4 chương (Vật lí nhiệt • Khí lí tưởng • Từ trường • Hạt nhân), thuần lý thuyết 100%, chấm đúng thang Bộ GD&ĐT.',
+        tags: [{ text: 'Khuyên dùng', cls: 'tag-amber' }, { text: '18 TN + 4 Đ/S', cls: 'tag-purple' }, { text: 'Phủ 4 chương', cls: 'tag-blue' }],
+        count: 22,
+        getQuestions: () => {
+          const pickedMcq = [
+            ...pickRandom(bank[0].mcq, 5), ...pickRandom(bank[1].mcq, 5),
+            ...pickRandom(bank[2].mcq, 4), ...pickRandom(bank[3].mcq, 4)
+          ].map(q => ({ ...q, qType: 'mcq', uid: 'pt_' + q.id }));
+          const pickedTf = bank.flatMap(ch => pickRandom(ch.tf, 1)).map(q => ({ ...q, qType: 'tf', uid: 'pt_' + q.id }));
+          return [...pickedMcq, ...pickedTf];
+        }
+      },
+      {
+        id: 'pt-all-traps', timeLimit: 45,
+        title: `Đề Chống Sai Ngu — Trọn bộ ${allTh.length} câu Thông hiểu & Bẫy Lý thuyết`,
+        desc: 'Tập trung toàn bộ câu bẫy kinh điển dễ mất điểm (nhiệt độ sôi, nội năng khi chuyển thể, độ bền vững hạt nhân, thang Kelvin, định luật Lenz...).',
+        tags: [{ text: 'Bẫy lý thuyết', cls: 'tag-amber' }, { text: `${allTh.length} câu`, cls: 'tag-purple' }],
+        count: allTh.length,
+        getQuestions: () => pickRandom(allTh, allTh.length)
+      },
+      {
+        id: 'pt-all-tf', timeLimit: 40,
+        title: `Phần II — Trọn bộ ${allTf.length} câu Đúng / Sai Lý thuyết cả 4 chương (${allTf.length * 4} ý)`,
+        desc: 'Toàn bộ câu Đúng/Sai thuần lý thuyết phủ đủ 4 chương SGK GDPT 2018, có giải thích chi tiết từng ý a, b, c, d.',
+        tags: [{ text: 'Đúng / Sai', cls: 'tag-purple' }, { text: `${allTf.length * 4} ý`, cls: 'tag-green' }],
+        count: allTf.length,
+        getQuestions: () => allTf
+      },
+      {
+        id: 'pt-all-mcq', timeLimit: 60,
+        title: `Phần I — Trọn bộ ${allMcq.length} câu Trắc nghiệm Lý thuyết 4 chương`,
+        desc: 'Ôn quét sạch toàn bộ kiến thức nền tảng từ Chương 1 đến Chương 4, không có bài tập tính toán dài dòng.',
+        tags: [{ text: '4 lựa chọn', cls: 'tag-blue' }, { text: `${allMcq.length} câu`, cls: 'tag-green' }],
+        count: allMcq.length,
+        getQuestions: () => allMcq
+      }
+    ];
+  }
+  const ch = bank.find(x => x.id === tabId);
+  if (!ch) return [];
+  const chMcq = ch.mcq.map(q => ({ ...q, qType: 'mcq', uid: 'pt_' + q.id }));
+  const chTf = ch.tf.map(q => ({ ...q, qType: 'tf', uid: 'pt_' + q.id }));
+  const chTh = chMcq.filter(q => q.level === 'thong-hieu');
+  return [
+    {
+      id: `pt-${ch.id}-quick`, featured: true, timeLimit: 15,
+      title: `Đề Luyện Nhanh ${ch.kicker}: ${ch.title} (12 TN + 2 Đ/S)`,
+      desc: `Đề nhẹ nhàng 15 phút bốc ngẫu nhiên 12 câu 4 lựa chọn + 2 câu Đúng/Sai thuần lý thuyết của ${ch.kicker}.`,
+      tags: [{ text: 'Khuyên dùng', cls: 'tag-amber' }, { text: '12 TN + 2 Đ/S', cls: 'tag-purple' }, { text: 'Thuần lý thuyết', cls: 'tag-green' }],
+      count: 14,
+      getQuestions: () => [...pickRandom(chMcq, 12), ...pickRandom(chTf, 2)]
+    },
+    {
+      id: `pt-${ch.id}-tf`, timeLimit: 15,
+      title: `Phần II — Đúng / Sai Lý thuyết ${ch.kicker} (${chTf.length} câu / ${chTf.length * 4} ý)`,
+      desc: `Trọn bộ ${chTf.length} câu Đúng/Sai thuần lý thuyết (${chTf.length * 4} phát biểu) kèm giải thích rõ từng ý.`,
+      tags: [{ text: 'Đúng / Sai', cls: 'tag-purple' }, { text: `${chTf.length * 4} ý`, cls: 'tag-green' }],
+      count: chTf.length,
+      getQuestions: () => chTf
+    },
+    {
+      id: `pt-${ch.id}-mcq`, timeLimit: 30,
+      title: `Phần I — Trọn bộ ${chMcq.length} câu Trắc nghiệm Lý thuyết ${ch.kicker}`,
+      desc: ch.desc,
+      tags: [{ text: '4 lựa chọn', cls: 'tag-blue' }, { text: `${chMcq.length} câu`, cls: 'tag-green' }],
+      count: chMcq.length,
+      getQuestions: () => chMcq
+    },
+    {
+      id: `pt-${ch.id}-th`, timeLimit: 15,
+      title: `Chuyên đề Thông hiểu & Bẫy Lý thuyết ${ch.kicker} (${chTh.length} câu)`,
+      desc: `Luyện chắc ${chTh.length} câu hiểu sâu bản chất vật lí và các bẫy lý thuyết hay gặp nhất của ${ch.title}.`,
+      tags: [{ text: 'Thông hiểu', cls: 'tag-amber' }, { text: `${chTh.length} câu`, cls: 'tag-purple' }],
+      count: chTh.length,
+      getQuestions: () => chTh
+    }
+  ];
+}
+
+function renderPhysTheorySection() {
+  const sec = document.getElementById('hubPhysTheorySection');
+  const bank = window.PHYSICS_THEORY_BANK || [];
+  const ptStats = getPhysTheoryStats();
+  const tabs = [
+    { id: 'all', label: 'Tổng ôn 4 chương', cnt: `${ptStats.totalQs} câu` },
+    ...bank.map(ch => ({ id: ch.id, label: ch.shortTitle, cnt: `${ch.mcq.length + ch.tf.length} câu` }))
+  ];
+  if (!tabs.some(t => t.id === activePhysTheoryTab)) activePhysTheoryTab = 'all';
+  const activeCh = bank.find(ch => ch.id === activePhysTheoryTab);
+  const exams = getPhysTheoryExams(activePhysTheoryTab);
+
+  sec.innerHTML = `
+    <div class="theory-banner-note">
+      <strong>Mục riêng Đề Lý thuyết Vật lí 12 (100% Thuần lý thuyết • 0 bài tính toán nặng):</strong>
+      ${activeCh ? `${activeCh.kicker} — <strong>${activeCh.title}</strong>: ${activeCh.desc}` : `Tổng hợp trọn vẹn <strong>${ptStats.totalQs} câu lý thuyết</strong> (160 câu 4 lựa chọn + 32 câu Đúng/Sai = 128 phát biểu) phủ đủ 4 chương GDPT 2018, giải thích chi tiết từng câu &amp; từng ý.`}
+    </div>
+    <div class="subtabs-row">
+      ${tabs.map(t => `
+        <button class="subtab-btn ${t.id === activePhysTheoryTab ? 'active' : ''}" onclick="activePhysTheoryTab='${t.id}';renderPhysTheorySection();">
+          ${t.label} <span class="subtab-count">(${t.cnt})</span>
+        </button>`).join('')}
+    </div>
+    <div class="exam-grid">
+      ${exams.map(e => `
+        <div class="exam-card ${e.featured ? 'featured' : ''}">
+          <div>
+            <div class="exam-tags">${e.tags.map(t => `<span class="tag ${t.cls}">${t.text}</span>`).join('')}</div>
+            <h3>${e.title}</h3>
+            <p class="exam-desc">${e.desc}</p>
+          </div>
+          <div class="exam-foot">
+            <div>
+              <div class="exam-meta"><span>${e.count} câu</span><span>• ${e.timeLimit} phút</span></div>
+              <span class="best-score">${Store.getBest(e.id) ? `Cao nhất: ${Store.getBest(e.id)}/10` : 'Chưa làm'}</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="startPhysTheoryExam('${activePhysTheoryTab}','${e.id}')">Làm bài →</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  `;
+}
+
+function startPhysTheoryExam(tabId, examId) {
+  const exams = getPhysTheoryExams(tabId);
+  const exam = exams.find(e => e.id === examId);
+  if (!exam) return;
+  hubSubject = 'vat-li';
+  hubState.cat = 'ly-thuyet';
+  activePhysTheoryTab = tabId;
+  launchInteractiveQuiz({
+    id: exam.id, title: exam.title, type: 'physics-moet',
+    timeLimit: exam.timeLimit || 20,
+    getQuestions: exam.getQuestions,
+    questions: exam.getQuestions(), subject: 'Vật lí 12 • Lý thuyết'
+  });
+}
+
 // ==================== 3. INTERACTIVE QUIZ ENGINE ====================
 function startChemExam(lesId, examId) {
   const les = CHEM_LESSONS.find(l => l.id === lesId);
@@ -925,9 +1095,10 @@ function launchInteractiveQuiz(cfg) {
   const examModeBtn = document.querySelector('#modeSwitch button[data-mode="exam"]');
   if (examModeBtn) examModeBtn.textContent = `Phòng thi ${cfg.timeLimit || 90}p`;
 
+  const isRandomDrill = cfg.id.includes('quick') || cfg.id === 'pt-all-moet' || cfg.id === 'pt-all-traps';
   try {
     const draft = JSON.parse(localStorage.getItem(`ont12_draft_${cfg.id}`) || 'null');
-    if (draft && draft.answers && !cfg.id.includes('quick')) {
+    if (draft && draft.answers && !isRandomDrill) {
       quizState.answers = draft.answers;
       quizState.flags = draft.flags || {};
       quizState.seconds = draft.seconds || 0;
@@ -942,7 +1113,7 @@ function launchInteractiveQuiz(cfg) {
 }
 
 function saveQuizDraft() {
-  if (!quizState.exam || quizState.submitted || quizState.exam.id.includes('quick')) return;
+  if (!quizState.exam || quizState.submitted || quizState.exam.id.includes('quick') || quizState.exam.id === 'pt-all-moet' || quizState.exam.id === 'pt-all-traps') return;
   localStorage.setItem(`ont12_draft_${quizState.exam.id}`, JSON.stringify({
     answers: quizState.answers, flags: quizState.flags, seconds: quizState.seconds
   }));
@@ -1411,7 +1582,10 @@ document.getElementById('btnShuffle').addEventListener('click', () => {
 });
 document.getElementById('btnNavSubmit').addEventListener('click', submitQuiz);
 document.getElementById('btnSubmitSide').addEventListener('click', submitQuiz);
-document.getElementById('btnRestart').addEventListener('click', () => launchInteractiveQuiz(quizState.exam));
+document.getElementById('btnRestart').addEventListener('click', () => {
+  const freshCfg = quizState.exam.getQuestions ? { ...quizState.exam, questions: quizState.exam.getQuestions() } : quizState.exam;
+  launchInteractiveQuiz(freshCfg);
+});
 document.getElementById('btnResetSide').addEventListener('click', () => launchInteractiveQuiz(quizState.exam));
 document.getElementById('btnReviewWrong').addEventListener('click', () => {
   const wrongList = quizState.questions.filter(q => {

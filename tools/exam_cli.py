@@ -179,6 +179,17 @@ def update_index_html_kpis():
     """Tự động cập nhật chỉ số tổng số đề & tổng số câu dự phòng trong index.html khớp 100% kho thực tế."""
     total_exams = 2  # 2 chuyên đề Hóa Polymer (Bài 12 & Bài 13)
     total_qs = 226   # 98 câu Bài 12 + 128 câu Bài 13
+    pt_path = os.path.join(PROJECT_ROOT, 'data', 'physics-theory.js')
+    if os.path.exists(pt_path):
+        try:
+            raw_pt = open(pt_path, encoding='utf-8').read()
+            m_pt = re.search(r'window\.PHYSICS_THEORY_BANK\s*=\s*(\[.*\]);', raw_pt, re.S)
+            if m_pt:
+                pt_bank = json.loads(m_pt.group(1))
+                total_exams += len(pt_bank)
+                total_qs += sum(len(ch.get('mcq', [])) + len(ch.get('tf', [])) for ch in pt_bank)
+        except Exception:
+            pass
     for subj in ALL_SUBJECTS:
         sub_dir = os.path.join(PROJECT_ROOT, 'data', 'exams', subj)
         if not os.path.isdir(sub_dir):
