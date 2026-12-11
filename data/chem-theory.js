@@ -16,6 +16,19 @@ window.CHEM_THEORY_BANK = [
       { id: 'c1_8', level: 'thong-hieu', question: 'Thủy phân vinyl acetate ($\\text{CH}_3\\text{COOCH=CH}_2$) trong dung dịch NaOH đun nóng thu được sản phẩm gồm', options: ['$\\text{CH}_3\\text{COONa}$ và $\\text{CH}_2=\\text{CHOH}$', '$\\text{CH}_3\\text{COONa}$ và $\\text{CH}_3\\text{CHO}$', '$\\text{CH}_3\\text{COONa}$ và $\\text{C}_2\\text{H}_5\\text{OH}$', '$\\text{HCOONa}$ và $\\text{CH}_3\\text{CHO}$'], answer: 1, explain: 'Vinyl alcohol ($\\text{CH}_2=\\text{CHOH}$) kém bền lập tức chuyển vị thành acetaldehyde ($\\text{CH}_3\\text{CHO}$).' },
       { id: 'c1_9', level: 'thong-hieu', question: 'Chất nào sau đây KHÔNG bị mất tác dụng giặt rửa trong nước cứng (chứa nhiều $\\text{Ca}^{2+}, \\text{Mg}^{2+}$)?', options: ['Sodium stearate', 'Sodium palmitate', 'Chất giặt rửa tổng hợp (sodium alkylbenzene sulfonate)', 'Potassium oleate'], answer: 2, explain: 'Muối Ca, Mg của chất giặt rửa tổng hợp dễ tan trong nước nên không tạo kết tủa như xà phòng.' },
       { id: 'c1_10', level: 'thong-hieu', question: 'Số đồng phân cấu tạo ester ứng với công thức phân tử $\\text{C}_4\\text{H}_8\\text{O}_2$ là', options: ['2', '3', '4', '5'], answer: 2, explain: 'Gồm 4 đồng phân: $\\text{HCOOCH}_2\\text{CH}_2\\text{CH}_3$, $\\text{HCOOCH(CH}_3)_2$, $\\text{CH}_3\\text{COOC}_2\\text{H}_5$, $\\text{C}_2\\text{H}_5\\text{COOCH}_3$.' }
+    ],
+    tf: [
+      {
+        id: 'ctf1_1', level: 'thong-hieu',
+        question: 'Xét các phát biểu lý thuyết về Ester, Chất béo và Xà phòng:',
+        items: [
+          { text: 'Phản ứng thủy phân ester trong môi trường acid là phản ứng thuận nghịch.', answer: true, explain: 'Đúng.' },
+          { text: 'Triolein ở trạng thái rắn ở nhiệt độ thường vì chứa gốc acid béo không no.', answer: false, explain: 'Sai! Triolein chứa gốc oleic không no nên ở trạng thái lỏng (dầu thực vật).' },
+          { text: 'Xà phòng không nên dùng với nước cứng vì tạo kết tủa muối $\\text{Ca}^{2+}, \\text{Mg}^{2+}$ bám lên vải.', answer: true, explain: 'Đúng.' },
+          { text: 'Chất béo nhẹ hơn nước và không tan trong nước nhưng tan tốt trong dung môi hữu cơ không phân cực.', answer: true, explain: 'Đúng.' }
+        ],
+        explain: 'Nắm chắc tính chất vật lí chất béo no (rắn) vs không no (lỏng) và sự khác biệt giữa xà phòng với chất giặt rửa tổng hợp.'
+      }
     ]
   },
   {
@@ -34,6 +47,19 @@ window.CHEM_THEORY_BANK = [
       { id: 'c2_8', level: 'nhan-biet', question: 'Cellulose phản ứng với hỗn hợp $\\text{HNO}_3$ đặc / $\\text{H}_2\\text{SO}_4$ đặc tạo cellulose trinitrate dùng làm', options: ['tơ visco', 'thuốc súng không khói', 'nhựa PVC', 'keo dán gỗ'], answer: 1, explain: 'Cellulose trinitrate cháy nhanh, không sinh khói nên dùng chế tạo thuốc súng không khói.' },
       { id: 'c2_9', level: 'thong-hieu', question: 'Trong nước, glucose tồn tại chủ yếu ở dạng', options: ['mạch hở', 'vòng 6 cạnh ($\\alpha$ và $\\beta$-glucose)', 'vòng 5 cạnh', 'dạng polymer'], answer: 1, explain: 'Trong dung dịch, >99% phân tử glucose tồn tại ở dạng vòng 6 cạnh pyranose ($\\alpha$ và $\\beta$).' },
       { id: 'c2_10', level: 'nhan-biet', question: 'Phản ứng chứng minh phân tử glucose có nhiều nhóm $-\\text{OH}$ liền kề là tác dụng với', options: ['$\\text{Cu(OH)}_2$ ở nhiệt độ thường tạo dung dịch xanh lam', 'Thuốc thử Tollens', 'Nước $\\text{Br}_2$', '$\\text{H}_2$ (Ni, $t^\\circ$)'], answer: 0, explain: 'Các polyalcohol có nhóm -OH liền kề hòa tan $\\text{Cu(OH)}_2$ ở nhiệt độ thường tạo phức đồng màu xanh lam.' }
+    ],
+    tf: [
+      {
+        id: 'ctf2_1', level: 'thong-hieu',
+        question: 'Xét các phát biểu về Carbohydrate (Glucose, Fructose, Saccharose, Tinh bột, Cellulose):',
+        items: [
+          { text: 'Cả glucose và fructose đều hòa tan $\\text{Cu(OH)}_2$ ở nhiệt độ thường tạo dung dịch màu xanh lam.', answer: true, explain: 'Đúng, cả hai đều có nhiều nhóm -OH liền kề.' },
+          { text: 'Cả glucose và fructose đều làm mất màu nước bromine ($\\text{Br}_2$).', answer: false, explain: 'Sai! Chỉ glucose làm mất màu nước $\\text{Br}_2$; fructose không làm mất màu nước $\\text{Br}_2$.' },
+          { text: 'Saccharose và tinh bột đều không có phản ứng tráng bạc.', answer: true, explain: 'Đúng.' },
+          { text: 'Thủy phân hoàn toàn tinh bột hoặc cellulose trong môi trường acid đều chỉ thu được glucose.', answer: true, explain: 'Đúng.' }
+        ],
+        explain: 'Phân biệt rõ phản ứng với nước $\\text{Br}_2$ (chỉ glucose) và thuốc thử Tollens (cả glucose và fructose).'
+      }
     ]
   },
   {
@@ -50,6 +76,19 @@ window.CHEM_THEORY_BANK = [
       { id: 'c3_6', level: 'nhan-biet', question: 'Số liên kết peptide trong phân tử tripeptide Gly-Ala-Val là', options: ['1', '2', '3', '4'], answer: 1, explain: 'Một $n$-peptide có $(n - 1)$ liên kết peptide. Tripeptide ($n=3$) có 2 liên kết peptide.' },
       { id: 'c3_7', level: 'thong-hieu', question: 'Chất nào sau đây KHÔNG có phản ứng màu biuret với $\\text{Cu(OH)}_2$ trong môi trường kiềm?', options: ['Gly-Ala', 'Gly-Ala-Val', 'Albumin (lòng trắng trứng)', 'Tetrapeptide'], answer: 0, explain: 'Phản ứng màu biuret (tạo màu tím) chỉ xảy ra với peptide có từ 2 liên kết peptide trở lên (từ tripeptide trở lên); dipeptide Gly-Ala chỉ có 1 liên kết.' },
       { id: 'c3_8', level: 'thong-hieu', question: 'Trong điện di amino acid ở pH = 6,0, lysine (có pI = 9,74) sẽ di chuyển về phía', options: ['cực dương (anode)', 'cực âm (cathode)', 'đứng yên không di chuyển', 'bị kết tủa'], answer: 1, explain: 'Vì $\\text{pH} = 6{,}0 < \\text{pI} = 9{,}74$, lysine nhận proton tích điện dương (cation) nên di chuyển về cực âm (cathode).' }
+    ],
+    tf: [
+      {
+        id: 'ctf3_1', level: 'thong-hieu',
+        question: 'Xét các nhận định lý thuyết về Amine, Amino acid, Peptide và Protein:',
+        items: [
+          { text: 'Lực base của aniline mạnh hơn methylamine và amonia ($\\text{NH}_3$).', answer: false, explain: 'Sai! Vòng benzene hút electron làm giảm lực base của aniline: $\\text{C}_6\\text{H}_5\\text{NH}_2 < \\text{NH}_3 < \\text{CH}_3\\text{NH}_2$.' },
+          { text: 'Amino acid là hợp chất hữu cơ tạp chức có tính lưỡng tính (tác dụng với cả acid mạnh và base mạnh).', answer: true, explain: 'Đúng.' },
+          { text: 'Dipeptide Gly-Ala cho phản ứng màu biuret (màu tím) với $\\text{Cu(OH)}_2$ trong môi trường kiềm.', answer: false, explain: 'Sai! Phản ứng màu biuret chỉ xảy ra từ tripeptide trở lên.' },
+          { text: 'Sự đông tụ lòng trắng trứng khi đun nóng là hiện tượng biến tính protein.', answer: true, explain: 'Đúng.' }
+        ],
+        explain: 'Ghi nhớ 3 bẫy kinh điển Chương 3: lực base aniline yếu nhất, biuret từ tripeptide trở lên, và sự đông tụ protein.'
+      }
     ]
   },
   {
@@ -64,6 +103,19 @@ window.CHEM_THEORY_BANK = [
       { id: 'c5_4', level: 'thong-hieu', question: 'Khi điện phân dung dịch $\\text{CuSO}_4$ bằng điện cực trơ, ở cathode (cực âm) xảy ra quá trình', options: ['$\\text{Cu}^{2+} + 2e \\to \\text{Cu}$', '$2\\text{H}_2\\text{O} \\to \\text{O}_2 + 4\\text{H}^+ + 4e$', '$2\\text{H}_2\\text{O} + 2e \\to \\text{H}_2 + 2\\text{OH}^-$', '$\\text{Cu} \\to \\text{Cu}^{2+} + 2e$'], answer: 0, explain: 'Ở cathode xảy ra sự khử ion có tính oxi hóa mạnh nhất là $\\text{Cu}^{2+}$ thành kim loại Cu.' },
       { id: 'c5_5', level: 'nhan-biet', question: 'Trong công nghiệp, kim loại nhôm (Al) được điều chế bằng phương pháp', options: ['nhiệt luyện', 'thủy luyện', 'điện phân nóng chảy $\\text{Al}_2\\text{O}_3$ (có cryolite)', 'điện phân dung dịch $\\text{AlCl}_3$'], answer: 2, explain: 'Kim loại mạnh (nhóm IA, IIA, Al) phải điều chế bằng điện phân nóng chảy. Cryolite giúp hạ nhiệt độ nóng chảy của $\\text{Al}_2\\text{O}_3$.' },
       { id: 'c5_6', level: 'thong-hieu', question: 'Khi điện phân dung dịch $\\text{NaCl}$ bão hòa có màng ngăn xốp, sản phẩm thu được gồm', options: ['$\\text{Na}$ và $\\text{Cl}_2$', '$\\text{NaOH}, \\text{H}_2$ và $\\text{Cl}_2$', '$\\text{NaClO}$ và $\\text{H}_2$', '$\\text{NaOH}$ và $\\text{O}_2$'], answer: 1, explain: '$2\\text{NaCl} + 2\\text{H}_2\\text{O} \\xrightarrow{\\text{đpdd, cmn}} 2\\text{NaOH} + \\text{H}_2\\uparrow + \\text{Cl}_2\\uparrow$.' }
+    ],
+    tf: [
+      {
+        id: 'ctf5_1', level: 'thong-hieu',
+        question: 'Xét các khẳng định về Pin điện hóa và Điện phân:',
+        items: [
+          { text: 'Trong cả pin điện hóa lẫn bình điện phân, tại anode luôn xảy ra quá trình oxi hóa.', answer: true, explain: 'Đúng! Quy tắc vàng: An-Ox (Anode – Oxi hóa), Cat-Red (Cathode – Khử).' },
+          { text: 'Trong pin Galvani Zn–Cu, cực dương là thanh kẽm (Zn) và cực âm là thanh đồng (Cu).', answer: false, explain: 'Sai! Zn hoạt động mạnh hơn nên là cực âm (anode), còn Cu là cực dương (cathode).' },
+          { text: 'Suất điện động chuẩn của pin điện hóa bằng $E^\\circ_{\\text{cathode}} - E^\\circ_{\\text{anode}}$.', answer: true, explain: 'Đúng.' },
+          { text: 'Có thể điều chế kim loại Na bằng cách điện phân dung dịch NaCl.', answer: false, explain: 'Sai! Điện phân dung dịch NaCl sinh khí $\\text{H}_2$ ở cathode; muốn thu Na phải điện phân nóng chảy NaCl.' }
+        ],
+        explain: 'Nắm chắc quy tắc An-Ox / Cat-Red và sự khác nhau giữa điện phân nóng chảy với điện phân dung dịch.'
+      }
     ]
   },
   {
@@ -78,6 +130,19 @@ window.CHEM_THEORY_BANK = [
       { id: 'c6_4', level: 'thong-hieu', question: 'Điều kiện để xảy ra ăn mòn điện hóa là', options: ['Chỉ cần kim loại tiếp xúc với dung dịch acid', 'Hai điện cực khác bản chất, tiếp xúc nhau và cùng nhúng trong dung dịch chất điện li', 'Kim loại bị đốt nóng trong khí oxygen', 'Kim loại nguyên chất ngâm trong nước cất'], answer: 1, explain: 'Ăn mòn điện hóa đòi hỏi đủ 3 điều kiện: 2 điện cực khác bản chất, tiếp xúc trực tiếp/gián tiếp và cùng nằm trong môi trường điện li.' },
       { id: 'c6_5', level: 'nhan-biet', question: 'Kim loại có nhiệt độ nóng chảy cao nhất (dùng làm dây tóc bóng đèn) là', options: ['Sắt (Fe)', 'Chromium (Cr)', 'Tungsten (W)', 'Bạch kim (Pt)'], answer: 2, explain: 'Tungsten (W) có nhiệt độ nóng chảy cao nhất ($3410^\\circ\\text{C}$); cứng nhất là Cr; nhẹ nhất là Li; nóng chảy thấp nhất là Hg.' },
       { id: 'c6_6', level: 'thong-hieu', question: 'Ngâm một lá sắt (Fe) nguyên chất vào dung dịch $\\text{H}_2\\text{SO}_4$ loãng, sau đó nhỏ vài giọt dung dịch $\\text{CuSO}_4$ vào thì tốc độ thoát khí $\\text{H}_2$', options: ['giảm xuống', 'không đổi', 'tăng nhanh do xuất hiện ăn mòn điện hóa', 'ngừng hẳn'], answer: 2, explain: 'Fe đẩy Cu bám lên lá sắt tạo thành pin điện hóa Fe–Cu → ăn mòn điện hóa xảy ra nhanh hơn nhiều so với ăn mòn hóa học.' }
+    ],
+    tf: [
+      {
+        id: 'ctf6_1', level: 'thong-hieu',
+        question: 'Xét các phát biểu về Đại cương Kim loại và Ăn mòn kim loại:',
+        items: [
+          { text: 'Bạc (Ag) là kim loại dẫn điện tốt nhất, còn vàng (Au) là kim loại dẻo nhất.', answer: true, explain: 'Đúng.' },
+          { text: 'Thủy ngân (Hg) là kim loại duy nhất ở trạng thái lỏng ở điều kiện thường.', answer: true, explain: 'Đúng.' },
+          { text: 'Ăn mòn hóa học phát sinh dòng điện một chiều chạy qua vật kim loại.', answer: false, explain: 'Sai! Chỉ ăn mòn điện hóa mới phát sinh dòng điện.' },
+          { text: 'Gắn thanh kẽm (Zn) vào vỏ tàu thép để chống ăn mòn là phương pháp bảo vệ điện hóa.', answer: true, explain: 'Đúng, Zn đóng vai trò anode hy sinh bị ăn mòn thay cho sắt.' }
+        ],
+        explain: 'Phân biệt rõ ăn mòn hóa học (không sinh dòng điện) và ăn mòn điện hóa (có sinh dòng điện).'
+      }
     ]
   }
 ];

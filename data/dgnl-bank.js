@@ -54,6 +54,19 @@ window.DGNL_BANK = [
       { id: 'dg2_4', level: 'thong-hieu', question: 'Phủ định của mệnh đề "Mọi học sinh lớp 12A đều thích học Toán" là', options: ['Mọi học sinh lớp 12A đều không thích học Toán', 'Có ít nhất một học sinh lớp 12A không thích học Toán', 'Không có học sinh lớp 12A nào thích học Toán', 'Chỉ có một học sinh lớp 12A thích học Toán'], answer: 1, explain: 'Phủ định của lượng từ "Mọi ($\\forall$)" là "Tồn tại ít nhất một ($\\exists$) ... không ...".' },
       { id: 'dg2_5', level: 'thong-hieu', question: 'Một gia đình có 4 anh chị em: Minh lớn hơn Nam, Lan nhỏ hơn Quân, Nam lớn hơn Quân. Ai là người nhỏ tuổi nhất?', options: ['Minh', 'Nam', 'Quân', 'Lan'], answer: 3, explain: 'Thứ tự tuổi giảm dần: Minh > Nam > Quân > Lan → Lan nhỏ tuổi nhất.' },
       { id: 'dg2_6', level: 'van-dung', question: 'Nếu tất cả A đều là B, và một số B là C, thì kết luận nào sau đây CHẮC CHẮN ĐÚNG?', options: ['Một số A là C', 'Tất cả C đều là B', 'Một số B là A', 'Không có A nào là C'], answer: 2, explain: 'Vì tất cả A nằm trong B (giả sử A khác rỗng), chắc chắn một số B là A. Không đủ dữ kiện kết luận quan hệ giữa A và C.' }
+    ],
+    tf: [
+      {
+        id: 'dgtf_2', level: 'thong-hieu',
+        question: 'Xác định Đúng / Sai cho các quy luật Tư duy Logic (Mệnh đề & Suy luận):',
+        items: [
+          { text: 'Mệnh đề phản đảo $(\\overline{Q} \\Rightarrow \\overline{P})$ luôn có cùng tính đúng/sai với mệnh đề gốc $(P \\Rightarrow Q)$.', answer: true, explain: 'Đúng.' },
+          { text: 'Nếu $P \\Rightarrow Q$ đúng thì mệnh đề đảo $Q \\Rightarrow P$ cũng chắc chắn đúng.', answer: false, explain: 'Sai! VD: "Chia hết cho 4 → chia hết cho 2" đúng, nhưng chiều đảo sai.' },
+          { text: 'Theo luật De Morgan, phủ định của "$P$ và $Q$" là "không $P$ hoặc không $Q$".', answer: true, explain: 'Đúng: $\\overline{P \\land Q} \\equiv \\overline{P} \\lor \\overline{Q}$.' },
+          { text: 'Phủ định của "Mọi số tự nhiên đều lớn hơn 0" là "Mọi số tự nhiên đều nhỏ hơn hoặc bằng 0".', answer: false, explain: 'Sai! Phải là "Tồn tại ít nhất một số tự nhiên nhỏ hơn hoặc bằng 0".' }
+        ],
+        explain: '4 quy luật vàng của Tư duy Logic ĐHQG TP.HCM (V-ACT) & ĐHQG Hà Nội (HSA).'
+      }
     ]
   },
   {
