@@ -83,8 +83,13 @@
       lastHeartTs: Date.now(),
       streakFreeze: 1,
       boostUntil: 0,
-      completedNodes: {},   // nodeId -> { stars, xp, count, at }
+      completedNodes: {},   // nodeId -> { count, bestXp, at }
+      legendaryNodes: {},   // nodeId -> { at }
       claimedChests: {},    // chestId -> true
+      mistakes: [],         // [{ uid, qType, question, options, answer, items, accept, explain, subject, addedAt }]
+      mistakesFixed: 0,
+      dailyGoal: 50,        // 50 | 100 | 200
+      lastStreakCeleb: '',  // 'YYYY-MM-DD'
       ownedAcc: [],
       equippedAcc: [],
       daily: {
@@ -189,7 +194,7 @@
       return s.hearts;
     },
 
-    addRewards({ xp = 0, gems = 0, correct = 0, lessons = 0, nodeId = null }) {
+    addRewards({ xp = 0, gems = 0, correct = 0, lessons = 0, nodeId = null, isLegendary = false }) {
       const s = load();
       const mult = (s.boostUntil || 0) > Date.now() ? 2 : 1;
       const finalXp = Math.round(xp * mult);
@@ -208,9 +213,72 @@
           bestXp: Math.max(prev.bestXp || 0, finalXp),
           at: Date.now()
         };
+        if (isLegendary) {
+          if (!s.legendaryNodes) s.legendaryNodes = {};
+          s.legendaryNodes[nodeId] = { at: Date.now() };
+        }
       }
+      const shouldCelebrateStreak = s.lastStreakCeleb !== td;
+      if (shouldCelebrateStreak) s.lastStreakCeleb = td;
       save(s);
-      return { finalXp, mult, gems, state: s };
+      return { finalXp, mult, gems, shouldCelebrateStreak, state: s };
+    },
+
+    recordMistake(q, subject = 'Lớp 12') {
+      if (!q || !q.question || (q.crops && q.crops.length)) return; // Chỉ lưu câu text/KaTeX để ôn độc lập được mọi lúc
+      const s = load();
+      if (!Array.isArray(s.mistakes)) s.mistakes = [];
+      const uid = q.uid || ('m_' + q.question.slice(0, 32));
+      const existsIdx = s.mistakes.findIndex(x => x.uid === uid);
+      const item = {
+        uid, qType: q.qType || 'mcq', question: q.question,
+        options: q.options || null, answer: q.answer,
+        items: q.items || null, accept: q.accept || null,
+        explain: q.explain || '', subject, addedAt: Date.now()
+      };
+      if (existsIdx >= 0) s.mistakes[existsIdx] = item;
+      else s.mistakes.unshift(item);
+      s.mistakes = s.mistakes.slice(0, 80);
+      save(s);
+    },
+
+    resolveMistake(uid) {
+      const s = load();
+      if (!Array.isArray(s.mistakes)) return;
+      const before = s.mistakes.length;
+      s.mistakes = s.mistakes.filter(x => x.uid !== uid);
+      if (s.mistakes.length < before) {
+        s.mistakesFixed = (s.mistakesFixed || 0) + 1;
+        save(s);
+      }
+    },
+
+    getMistakes() {
+      const s = load();
+      return Array.isArray(s.mistakes) ? s.mistakes : [];
+    },
+
+    setDailyGoal(xpTarget) {
+      const s = load();
+      s.dailyGoal = [50, 100, 200].includes(xpTarget) ? xpTarget : 50;
+      save(s);
+      return s.dailyGoal;
+    },
+
+    getAchievements(streakDays = 1, examsDone = 0) {
+      const s = load();
+      const nodesDone = Object.keys(s.completedNodes || {}).length;
+      const legDone = Object.keys(s.legendaryNodes || {}).length;
+      const accCount = (s.ownedAcc || []).length;
+      return [
+        { id: 'a_streak', title: 'Ngọn lửa bền bỉ', desc: 'Giữ chuỗi ngày học liên tiếp', icon: '🔥', cur: streakDays, target: 7, color: '#FF9600' },
+        { id: 'a_xp', title: 'Thợ săn XP', desc: 'Tích lũy tổng điểm kinh nghiệm', icon: '⚡', cur: s.xp, target: 1000, color: '#FFC800' },
+        { id: 'a_nodes', title: 'Chinh phục lộ trình', desc: 'Hoàn thành các chặng học Duolingo', icon: '🧭', cur: nodesDone, target: 10, color: '#58CC02' },
+        { id: 'a_leg', title: 'Bậc thầy Huyền Thoại', desc: 'Vượt thử thách Huyền Thoại tím', icon: '👑', cur: legDone, target: 3, color: '#CE82FF' },
+        { id: 'a_exams', title: 'Chiến binh Phòng thi', desc: 'Hoàn thành đề thi chuẩn Bộ GD&ĐT', icon: '📝', cur: examsDone, target: 10, color: '#1CB0F6' },
+        { id: 'a_mistake', title: 'Diệt sạch lỗi sai', desc: 'Sửa đúng các câu trong Kho Câu Sai', icon: '🛡️', cur: s.mistakesFixed || 0, target: 10, color: '#FF4B4B' },
+        { id: 'a_wardrobe', title: 'Cú Xanh Sành Điệu', desc: 'Sở hữu phụ kiện Mascot trong Cửa hàng', icon: '🎓', cur: accCount, target: 2, color: '#06B6D4' }
+      ];
     },
 
     claimChest(chestId, gemReward = 40) {
@@ -224,8 +292,9 @@
 
     getDailyQuests() {
       const s = load();
+      const goal = s.dailyGoal || 50;
       return [
-        { id: 'q1', title: 'Kiếm 50 XP hôm nay', cur: s.daily.xp, target: 50, reward: 25, icon: '⚡', claimed: !!s.daily.claimed.q1 },
+        { id: 'q1', title: `Đạt mục tiêu ${goal} XP hôm nay`, cur: s.daily.xp, target: goal, reward: goal >= 200 ? 60 : goal >= 100 ? 40 : 25, icon: '⚡', claimed: !!s.daily.claimed.q1 },
         { id: 'q2', title: 'Trả lời đúng 15 câu hỏi', cur: s.daily.correct, target: 15, reward: 30, icon: '🎯', claimed: !!s.daily.claimed.q2 },
         { id: 'q3', title: 'Hoàn thành 2 bài học hoặc đề thi', cur: s.daily.lessons, target: 2, reward: 40, icon: '🏆', claimed: !!s.daily.claimed.q3 }
       ];

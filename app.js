@@ -5,21 +5,25 @@ const TF_LETTERS = ['a', 'b', 'c', 'd'];
 const SUBJECT_META = {
   toan:    { key: 'toan',    folder: 'math',      name: 'Toán học 12',   short: 'Toán 12',  icon: '📐', color: '#1CB0F6', examType: 'math-moet',      defaultTl: 90, formulaLabel: 'Sổ tay Công thức', matrixDesc: 'GDPT 2018 (12 TN • 4 Đ/S • 6 TLN • 90p) & CT cũ 2006 (50 TN)' },
   'vat-li':{ key: 'vat-li',  folder: 'physics',   name: 'Vật lí 12',     short: 'Vật lí 12',icon: '⚡', color: '#FF9600', examType: 'physics-moet',   defaultTl: 50, formulaLabel: 'Sổ tay Công thức', matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50p) & 192 câu Lý thuyết' },
-  hoa:     { key: 'hoa',     folder: 'chemistry', name: 'Hóa học 12',    short: 'Hóa 12',   icon: '🧪', color: '#58CC02', examType: 'chemistry-moet', defaultTl: 50, formulaLabel: 'Sổ tay Công thức', matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50p) & Polymer SGK' },
-  anh:     { key: 'anh',     folder: 'english',   name: 'Tiếng Anh 12',  short: 'Anh 12',   icon: '🇬🇧', color: '#CE82FF', examType: 'english-moet',   defaultTl: 50, formulaLabel: 'Sổ tay Ngữ pháp',  matrixDesc: 'GDPT 2018 (40 TN Đọc điền • Sắp xếp • Đọc hiểu • 50p) & CT cũ' }
+  hoa:     { key: 'hoa',     folder: 'chemistry', name: 'Hóa học 12',    short: 'Hóa 12',   icon: '🧪', color: '#58CC02', examType: 'chemistry-moet', defaultTl: 50, formulaLabel: 'Sổ tay Công thức', matrixDesc: 'GDPT 2018 (18 TN • 4 Đ/S • 6 TLN • 50p) & Lý thuyết 6 chương' },
+  anh:     { key: 'anh',     folder: 'english',   name: 'Tiếng Anh 12',  short: 'Anh 12',   icon: '🇬🇧', color: '#CE82FF', examType: 'english-moet',   defaultTl: 50, formulaLabel: 'Sổ tay Ngữ pháp',  matrixDesc: 'GDPT 2018 (40 TN Đọc điền • Sắp xếp • Đọc hiểu • 50p) & Từ vựng' },
+  dgnl:    { key: 'dgnl',    folder: 'dgnl',      name: 'Đánh giá năng lực', short: 'ĐGNL', icon: '🧠', color: '#6366F1', examType: 'dgnl-mock',      defaultTl: 30, formulaLabel: 'Chiến thuật ĐGNL', matrixDesc: 'Chuẩn ĐHQG Hà Nội (HSA) & ĐHQG TP.HCM (V-ACT): Định lượng • Logic • Định tính' }
 };
-const SUBJECT_KEYS = ['toan', 'vat-li', 'hoa', 'anh'];
+const SUBJECT_KEYS = ['toan', 'vat-li', 'hoa', 'anh', 'dgnl'];
+const BANK_SUBJECT_KEYS = ['toan', 'vat-li', 'hoa', 'anh'];
 
 function getCatalog(subKey) {
   if (subKey === 'vat-li') return window.PHYSICS_EXAMS_INDEX || [];
   if (subKey === 'hoa') return window.CHEMISTRY_EXAMS_INDEX || [];
   if (subKey === 'anh') return window.ENGLISH_EXAMS_INDEX || [];
+  if (subKey === 'dgnl') return [];
   return window.MATH_EXAMS_INDEX || [];
 }
 function getFormulas(subKey) {
   if (subKey === 'vat-li') return window.PHYSICS_FORMULAS || [];
   if (subKey === 'hoa') return window.CHEM_FORMULAS || [];
   if (subKey === 'anh') return window.ENGLISH_FORMULAS || [];
+  if (subKey === 'dgnl') return window.DGNL_FORMULAS || [];
   return window.MATH_FORMULAS || [];
 }
 function getHubConfig(subKey = hubSubject) {
@@ -65,7 +69,19 @@ function showToast(msg) {
   showToast._t = setTimeout(() => { el.style.opacity = '0'; }, 2400);
 }
 
-// ==================== LEGACY-COMPATIBLE STORAGE ====================
+function spawnFloatText(text, x = window.innerWidth / 2, y = window.innerHeight * 0.45) {
+  const el = document.createElement('div');
+  el.className = 'xp-float';
+  el.textContent = text;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1150);
+}
+
+let formulaFlashcardMode = false;
+let flashcardIdx = 0;
+let flashcardList = [];
 const Store = {
   getHistory: () => JSON.parse(localStorage.getItem('ont12_history') || '[]'),
   addHistory(entry) {
@@ -202,6 +218,10 @@ const duoLesson = {
   kicker: '',
   baseXp: 30,
   isHeartPractice: false,
+  isMistakeDrill: false,
+  isLegendary: false,
+  legendaryWrongs: 0,
+  subjectName: 'Lớp 12',
   pages: null,
   queue: [],
   wrongQueue: [],
@@ -325,6 +345,7 @@ function setScreen(scr) {
   document.getElementById('duoCompleteView').classList.toggle('hidden', scr !== 'complete');
   document.getElementById('quizView').classList.toggle('hidden', scr !== 'quiz');
   document.getElementById('coursePopover').classList.add('hidden');
+  document.getElementById('nodePopover')?.classList.add('hidden');
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -409,6 +430,10 @@ document.addEventListener('click', e => {
   if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('.duo-course-pill')) {
     pop.classList.add('hidden');
   }
+  const npop = document.getElementById('nodePopover');
+  if (npop && !npop.classList.contains('hidden') && !npop.contains(e.target) && !e.target.closest('.path-node')) {
+    npop.classList.add('hidden');
+  }
 });
 
 // ==================== HUD & RIGHT RAIL ====================
@@ -436,6 +461,24 @@ function updateAllHUD() {
       boostEl.innerHTML = `<span>⚡ NHÂN ĐÔI XP ĐANG BẬT</span><span>còn ${remMin}p</span>`;
     } else {
       boostEl.classList.add('hidden');
+    }
+  }
+
+  // Right Rail: Personal Mistakes Bank Card
+  const mCard = document.getElementById('hudMistakesCard');
+  if (mCard) {
+    const mistakes = DuoState.getMistakes();
+    if (mistakes.length > 0) {
+      mCard.classList.remove('hidden');
+      mCard.style.borderColor = 'var(--duo-red)';
+      mCard.innerHTML = `
+        <div class="duo-side-head">
+          <h3 style="color:var(--duo-red);">🛡️ Kho Câu Sai (${mistakes.length})</h3>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);font-weight:700;margin-bottom:10px;">Hệ thống tự gom các câu bạn từng làm nhầm để ôn sạch không mất Tim!</p>
+        <button class="duo-btn duo-btn-red duo-btn-sm" style="width:100%;" onclick="startMistakesDrill()">🔥 Diệt sạch câu sai (+35 XP)</button>`;
+    } else {
+      mCard.classList.add('hidden');
     }
   }
 
@@ -581,7 +624,9 @@ function renderLearnPath() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="openFormulasModal('${activeCourse}')">${NODE_ICONS.guide} ${cm.formulaLabel}</button>
-        <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="openBankFor('${activeCourse}')">📚 ${getCatalog(activeCourse).length} Đề thi</button>
+        ${activeCourse === 'dgnl'
+          ? `<button class="duo-btn duo-btn-blue duo-btn-sm" onclick="startDgnlMockExam()">⏱️ Thi thử ĐGNL (20 câu)</button>`
+          : `<button class="duo-btn duo-btn-blue duo-btn-sm" onclick="openBankFor('${activeCourse}')">📚 ${getCatalog(activeCourse).length} Đề thi</button>`}
       </div>
     </div>`;
 
@@ -607,12 +652,15 @@ function renderLearnPath() {
       const offset = Math.round(rawOffset * (isNarrow ? 0.5 : 1));
       const isChest = n.kind === 'chest';
       const isDone = isChest ? !!state.claimedChests[n.id] : !!state.completedNodes[n.id];
+      const isLegendary = !isChest && !!(state.legendaryNodes && state.legendaryNodes[n.id]);
       const isCurrent = n.id === firstCurrentId;
 
       let btnCls = 'path-node';
       let styleAttr = `--node-shade:${u.shade};`;
       if (isChest) {
         btnCls += isDone ? ' chest-node claimed' : ' chest-node';
+      } else if (isLegendary) {
+        btnCls += ' legendary';
       } else if (isDone) {
         btnCls += ' done';
       } else if (isCurrent) {
@@ -632,16 +680,16 @@ function renderLearnPath() {
 
       const iconSvg = isChest
         ? (isDone ? NODE_ICONS.check : NODE_ICONS.chest)
-        : (isDone ? NODE_ICONS.check : (NODE_ICONS[n.icon] || NODE_ICONS.star));
+        : (isLegendary ? NODE_ICONS.trophy : (isDone ? NODE_ICONS.check : (NODE_ICONS[n.icon] || NODE_ICONS.star)));
 
       html += `
         <div class="path-row">
           <div class="path-node-wrap ${isCurrent ? 'is-current' : ''}" style="transform:translateX(${offset}px);">
             ${isCurrent ? `<div class="start-bubble">BẮT ĐẦU</div>` : ''}
-            <button class="${btnCls}" style="${styleAttr}" onclick="onPathNodeClick('${activeCourse}','${u.id}','${n.id}')" title="${n.label}" aria-label="${n.label}">
+            <button class="${btnCls}" style="${styleAttr}" onclick="onPathNodeClick(event,'${activeCourse}','${u.id}','${n.id}')" title="${n.label}" aria-label="${n.label}">
               ${iconSvg}
             </button>
-            <div class="path-node-lbl">${n.label}</div>
+            <div class="path-node-lbl">${n.label}${isLegendary ? ' 👑' : ''}</div>
           </div>
           ${mascotSide}
         </div>`;
@@ -653,7 +701,8 @@ function renderLearnPath() {
   wrap.innerHTML = html;
 }
 
-async function onPathNodeClick(subKey, unitId, nodeId) {
+function onPathNodeClick(e, subKey, unitId, nodeId) {
+  if (e) e.stopPropagation();
   const units = DuoPaths.getUnits(subKey);
   const unit = units.find(u => u.id === unitId);
   const node = unit?.nodes.find(n => n.id === nodeId);
@@ -664,6 +713,7 @@ async function onPathNodeClick(subKey, unitId, nodeId) {
     if (ok) {
       DuoSound.chest();
       launchConfetti();
+      spawnFloatText(`+${node.gems || 40} 💎`);
       showToast(`🎁 Mở rương thành công! +${node.gems || 40} Đá quý 💎`);
       updateAllHUD();
       renderLearnPath();
@@ -674,7 +724,43 @@ async function onPathNodeClick(subKey, unitId, nodeId) {
     return;
   }
 
-  // Check hearts before starting
+  // Open authentic Duolingo Node Preview Popover!
+  const st = DuoState.get();
+  const isDone = !!st.completedNodes[node.id];
+  const isLeg = !!(st.legendaryNodes && st.legendaryNodes[node.id]);
+  const pop = document.getElementById('nodePopover');
+  pop.innerHTML = `
+    <div class="node-pop-head">
+      <span class="node-pop-badge ${isLeg ? 'leg' : ''}">${isLeg ? '👑 HUYỀN THOẠI' : (isDone ? '✓ ĐÃ HOÀN THÀNH' : `PHẦN ${unit.unitNum}`)}</span>
+      <span style="font-size:12px;font-weight:900;color:var(--duo-gold-dark);">+${node.xp || 30} XP</span>
+    </div>
+    <div class="node-pop-title">${node.label}</div>
+    <div class="node-pop-meta">${isDone ? `Đã luyện ${st.completedNodes[node.id].count} lần • Ôn lại để giữ vững phong độ!` : 'Hoàn thành bài học để nhận XP, Đá quý và giữ chuỗi Streak!'}</div>
+    <button class="duo-btn duo-btn-green" style="width:100%;" onclick="launchPathNode('${subKey}','${unitId}','${nodeId}',false)">
+      ${isDone ? `LUYỆN LẠI (+${node.xp || 30} XP)` : `BẮT ĐẦU (+${node.xp || 30} XP)`}
+    </button>
+    ${isDone && !isLeg ? `<button class="duo-btn" style="width:100%;background:linear-gradient(135deg,#ce82ff,#9333ea);border-color:#9333ea;border-bottom-color:#6b21a8;color:#fff;" onclick="launchPathNode('${subKey}','${unitId}','${nodeId}',true)">👑 THỬ THÁCH HUYỀN THOẠI (+80 XP)</button>` : ''}
+  `;
+  const btn = e && e.target ? e.target.closest('.path-node') : null;
+  if (btn) {
+    const r = btn.getBoundingClientRect();
+    const top = Math.min(window.innerHeight - 230, r.bottom + 12);
+    const left = Math.max(12, Math.min(window.innerWidth - 304, r.left + r.width / 2 - 145));
+    pop.style.top = `${Math.max(12, top)}px`;
+    pop.style.left = `${left}px`;
+  }
+  pop.classList.remove('hidden');
+  DuoSound.pop();
+}
+window.onPathNodeClick = onPathNodeClick;
+
+async function launchPathNode(subKey, unitId, nodeId, isLegendary = false) {
+  document.getElementById('nodePopover')?.classList.add('hidden');
+  const units = DuoPaths.getUnits(subKey);
+  const unit = units.find(u => u.id === unitId);
+  const node = unit?.nodes.find(n => n.id === nodeId);
+  if (!node) return;
+
   if (DuoState.get().hearts <= 0) {
     DuoSound.wrong();
     openHeartsModal();
@@ -693,16 +779,16 @@ async function onPathNodeClick(subKey, unitId, nodeId) {
       const [s, e] = node.examRef.slice || [0, 12];
       questions = (data.questions || []).slice(s, e).map(q => ({ ...q }));
     }
-    if (!questions.length) {
-      showToast('Bài học này đang cập nhật dữ liệu!');
-      return;
-    }
+    if (!questions.length) { showToast('Bài học này đang cập nhật dữ liệu!'); return; }
     startDuoLesson({
       nodeId: node.id,
       title: node.label,
-      kicker: `${SUBJECT_META[subKey].short.toUpperCase()} • PHẦN ${unit.unitNum}`,
-      baseXp: node.xp || 30,
+      kicker: isLegendary ? `👑 HUYỀN THOẠI • TỐI ĐA 2 CÂU SAI` : `${SUBJECT_META[subKey].short.toUpperCase()} • PHẦN ${unit.unitNum}`,
+      baseXp: isLegendary ? 80 : (node.xp || 30),
       isHeartPractice: false,
+      isMistakeDrill: false,
+      isLegendary,
+      subjectName: SUBJECT_META[subKey].name,
       pages,
       questions
     });
@@ -710,7 +796,26 @@ async function onPathNodeClick(subKey, unitId, nodeId) {
     showToast('Không tải được bài học. Vui lòng thử lại!');
   }
 }
-window.onPathNodeClick = onPathNodeClick;
+window.launchPathNode = launchPathNode;
+
+function startMistakesDrill() {
+  const list = DuoState.getMistakes();
+  if (!list.length) { showToast('🎉 Tuyệt vời! Bạn không còn câu sai nào!'); return; }
+  DuoSound.pop();
+  startDuoLesson({
+    nodeId: null,
+    title: 'Diệt sạch Kho Câu Sai Cá Nhân',
+    kicker: '🛡️ KHO CÂU SAI • KHÔNG MẤT TIM',
+    baseXp: 35,
+    isHeartPractice: true,
+    isMistakeDrill: true,
+    isLegendary: false,
+    subjectName: 'Tổng hợp',
+    pages: null,
+    questions: list.slice(0, 10)
+  });
+}
+window.startMistakesDrill = startMistakesDrill;
 
 function startHeartPractice() {
   closeModal('heartsModal');
@@ -733,13 +838,17 @@ function startHeartPractice() {
 window.startHeartPractice = startHeartPractice;
 
 // ==================== FULL-SCREEN DUOLINGO LESSON ENGINE ====================
-function startDuoLesson({ nodeId, title, kicker, baseXp, isHeartPractice, pages, questions }) {
+function startDuoLesson({ nodeId, title, kicker, baseXp, isHeartPractice, isMistakeDrill = false, isLegendary = false, subjectName = 'Lớp 12', pages, questions }) {
   duoLesson.active = true;
   duoLesson.nodeId = nodeId;
   duoLesson.title = title;
   duoLesson.kicker = kicker;
   duoLesson.baseXp = baseXp || 30;
   duoLesson.isHeartPractice = !!isHeartPractice;
+  duoLesson.isMistakeDrill = !!isMistakeDrill;
+  duoLesson.isLegendary = !!isLegendary;
+  duoLesson.legendaryWrongs = 0;
+  duoLesson.subjectName = subjectName;
   duoLesson.pages = pages || null;
   duoLesson.queue = questions.map(q => ({ ...q }));
   duoLesson.wrongQueue = [];
@@ -768,8 +877,12 @@ function renderDuoLessonStep() {
   const doneSteps = Math.min(totalSteps, duoLesson.answeredRightTotal);
   const pct = Math.max(4, Math.round((doneSteps / Math.max(1, totalSteps)) * 100));
 
-  document.getElementById('lessonProgFill').style.width = `${pct}%`;
-  document.getElementById('lessonHearts').innerHTML = duoLesson.isHeartPractice ? '❤️ ∞' : `❤️ ${s.hearts}`;
+  const progFill = document.getElementById('lessonProgFill');
+  progFill.style.width = `${pct}%`;
+  progFill.classList.toggle('combo-glow', duoLesson.combo >= 3);
+  document.getElementById('lessonHearts').innerHTML = duoLesson.isLegendary
+    ? `👑 ${Math.max(0, 2 - duoLesson.legendaryWrongs)}/2`
+    : (duoLesson.isHeartPractice ? '❤️ ∞' : `❤️ ${s.hearts}`);
   const comboEl = document.getElementById('lessonCombo');
   if (duoLesson.combo >= 2) {
     comboEl.classList.remove('hidden');
@@ -928,7 +1041,9 @@ function checkDuoAnswer(skipped = false) {
     duoLesson.combo++;
     duoLesson.answeredRightTotal++;
     if (!duoLesson.inReviewPhase) duoLesson.answeredRightFirstTry++;
+    if (duoLesson.isMistakeDrill && q.uid) DuoState.resolveMistake(q.uid);
     DuoSound.correct(duoLesson.combo);
+    if (duoLesson.combo >= 3) spawnFloatText(`🔥 ${duoLesson.combo}x COMBO!`);
     sheet.className = 'duo-feedback-sheet ok';
     document.getElementById('feedbackMascot').innerHTML = DuoMascot.render(duoLesson.combo >= 3 ? 'jump' : 'happy', 64, state.equippedAcc);
     document.getElementById('feedbackTitle').textContent = DuoMascot.randomPhrase('correct') + (duoLesson.combo >= 3 ? ` (🔥 ${duoLesson.combo}x)` : '');
@@ -938,8 +1053,13 @@ function checkDuoAnswer(skipped = false) {
   } else {
     duoLesson.combo = 0;
     duoLesson.wrongQueue.push(q);
+    if (!duoLesson.isMistakeDrill) DuoState.recordMistake(q, duoLesson.subjectName);
     let heartsLeft = state.hearts;
-    if (!duoLesson.isHeartPractice) {
+    if (duoLesson.isLegendary) {
+      duoLesson.legendaryWrongs++;
+      DuoSound.heartLost();
+      document.getElementById('lessonHearts').innerHTML = `👑 ${Math.max(0, 2 - duoLesson.legendaryWrongs)}/2`;
+    } else if (!duoLesson.isHeartPractice) {
       heartsLeft = DuoState.loseHeart();
       DuoSound.heartLost();
       document.getElementById('lessonHearts').innerHTML = `❤️ ${heartsLeft}`;
@@ -947,11 +1067,15 @@ function checkDuoAnswer(skipped = false) {
       DuoSound.wrong();
     }
     sheet.className = 'duo-feedback-sheet err';
-    document.getElementById('feedbackMascot').innerHTML = DuoMascot.render(heartsLeft === 0 ? 'shock' : 'encourage', 64, state.equippedAcc);
-    document.getElementById('feedbackTitle').textContent = skipped ? 'Đã bỏ qua — sẽ ôn lại cuối bài!' : DuoMascot.randomPhrase('wrong');
+    document.getElementById('feedbackMascot').innerHTML = DuoMascot.render((heartsLeft === 0 || duoLesson.legendaryWrongs > 2) ? 'shock' : 'encourage', 64, state.equippedAcc);
+    document.getElementById('feedbackTitle').textContent = duoLesson.legendaryWrongs > 2
+      ? 'Hết lượt sai Huyền Thoại!'
+      : (skipped ? 'Đã bỏ qua — sẽ ôn lại cuối bài!' : DuoMascot.randomPhrase('wrong'));
     document.getElementById('feedbackExp').innerHTML = `${correctLabel}${q.explain ? `<div style="margin-top:4px;">${q.explain}</div>` : ''}`;
     nextBtn.className = 'duo-btn duo-btn-red duo-btn-lg';
-    nextBtn.textContent = (!duoLesson.isHeartPractice && heartsLeft <= 0) ? 'HẾT TIM — XEM CÁCH HỒI' : 'ĐÃ HIỂU';
+    nextBtn.textContent = duoLesson.legendaryWrongs > 2
+      ? 'THOÁT THỬ THÁCH'
+      : ((!duoLesson.isHeartPractice && heartsLeft <= 0) ? 'HẾT TIM — XEM CÁCH HỒI' : 'ĐÃ HIỂU');
   }
 
   renderMathIn(sheet);
@@ -960,7 +1084,14 @@ function checkDuoAnswer(skipped = false) {
 }
 
 function nextDuoLessonStep() {
-  if (!duoLesson.isHeartPractice && DuoState.get().hearts <= 0) {
+  if (duoLesson.isLegendary && duoLesson.legendaryWrongs > 2) {
+    duoLesson.active = false;
+    setScreen('shell');
+    updateAllHUD();
+    showToast('👑 Thử thách Huyền Thoại thất bại — thử lại lần sau nhé!');
+    return;
+  }
+  if (!duoLesson.isHeartPractice && !duoLesson.isLegendary && DuoState.get().hearts <= 0) {
     duoLesson.active = false;
     setScreen('shell');
     updateAllHUD();
@@ -994,20 +1125,26 @@ function finishDuoLesson() {
     gems: bonusGems,
     correct: duoLesson.answeredRightTotal,
     lessons: 1,
-    nodeId: duoLesson.nodeId
+    nodeId: duoLesson.nodeId,
+    isLegendary: duoLesson.isLegendary
   });
   Store.touchStreak();
-  if (duoLesson.isHeartPractice) DuoState.gainHeart(1);
+  if (duoLesson.isHeartPractice && !duoLesson.isMistakeDrill) DuoState.gainHeart(1);
 
   DuoSound.fanfare();
   launchConfetti();
+  spawnFloatText(`+${res.finalXp} XP`);
 
   const st = DuoState.get();
   document.getElementById('completeMascot').innerHTML = DuoMascot.render('jump', 148, st.equippedAcc);
-  document.getElementById('completeHeadline').textContent = duoLesson.isHeartPractice
-    ? 'Hồi phục +1 ❤️ thành công!'
-    : (acc === 100 ? 'HOÀN HẢO 100%!' : 'HOÀN THÀNH BÀI HỌC!');
-  document.getElementById('completeSub').textContent = duoLesson.isHeartPractice
+  document.getElementById('completeHeadline').textContent = duoLesson.isLegendary
+    ? '👑 CHINH PHỤC HUYỀN THOẠI!'
+    : duoLesson.isMistakeDrill
+      ? '🛡️ DIỆT SẠCH CÂU SAI!'
+      : duoLesson.isHeartPractice
+        ? 'Hồi phục +1 ❤️ thành công!'
+        : (acc === 100 ? 'HOÀN HẢO 100%!' : 'HOÀN THÀNH BÀI HỌC!');
+  document.getElementById('completeSub').textContent = duoLesson.isHeartPractice && !duoLesson.isMistakeDrill
     ? `Bạn đã có ${st.hearts}/5 tim. Tiếp tục chinh phục lộ trình nào!`
     : `${duoLesson.title} • ${res.mult > 1 ? '⚡ Đã áp dụng Nhân Đôi XP!' : 'Tuyệt vời lắm HenryTheNormie!'}`;
   document.getElementById('completeXp').textContent = `+${res.finalXp} XP`;
@@ -1016,22 +1153,40 @@ function finishDuoLesson() {
 
   setScreen('complete');
   updateAllHUD();
+  if (res.shouldCelebrateStreak) {
+    setTimeout(() => showStreakCelebration(), 700);
+  }
+}
+
+function showStreakCelebration() {
+  const st = DuoState.get();
+  const streak = Store.getStreak();
+  const body = document.getElementById('streakModalBody');
+  if (!body) return;
+  body.innerHTML = `
+    <div style="font-size:56px;line-height:1;">🔥</div>
+    <div>${DuoMascot.render('jump', 110, st.equippedAcc)}</div>
+    <h2 style="font-size:28px;font-weight:900;color:var(--duo-orange);">${streak} Ngày Streak!</h2>
+    <p style="font-size:14px;color:var(--text-muted);font-weight:700;">Tuyệt vời HenryTheNormie! Bạn đã giữ lửa học tập hôm nay thành công. Tiếp tục phát huy nhé!</p>
+    <button class="duo-btn duo-btn-gold duo-btn-lg" style="width:100%;margin-top:6px;" onclick="closeModal('streakModal')">TIẾP TỤC CHINH PHỤC</button>`;
+  openModal('streakModal');
 }
 
 // ==================== TAB 2: FULL 688-EXAM BANK ====================
 function openBankFor(subKey) {
-  hubSubject = subKey;
+  hubSubject = BANK_SUBJECT_KEYS.includes(subKey) ? subKey : 'toan';
   hubState.page = 1;
   switchTab('bank');
 }
 window.openBankFor = openBankFor;
 
 function renderBankView() {
+  if (!BANK_SUBJECT_KEYS.includes(hubSubject)) hubSubject = 'toan';
   const cfg = getHubConfig(hubSubject);
   const doneMap = Store.getDoneMap();
 
   // Subject switcher pills
-  document.getElementById('bankSubjectPills').innerHTML = SUBJECT_KEYS.map(k => {
+  document.getElementById('bankSubjectPills').innerHTML = BANK_SUBJECT_KEYS.map(k => {
     const m = SUBJECT_META[k];
     const cnt = getCatalog(k).length;
     return `<button class="bank-sub-pill ${k === hubSubject ? 'active' : ''}" onclick="openBankFor('${k}')">${m.icon} ${m.name} (${cnt})</button>`;
@@ -1349,6 +1504,16 @@ function startPhysTheoryRandom(mode) {
 }
 window.startPhysTheoryRandom = startPhysTheoryRandom;
 
+function startDgnlMockExam() {
+  const qs = (window.DGNL_BANK || []).flatMap(u => u.mcq.map(q => ({ ...q, qType: 'mcq', uid: 'dg_' + q.id })));
+  if (!qs.length) return;
+  launchInteractiveQuiz({
+    id: 'dgnl-mock-20', title: 'Đề Thi Thử Đánh Giá Năng Lực (HSA & V-ACT • 20 câu)',
+    type: 'dgnl-mock', timeLimit: 30, questions: pickRandom(qs, 20), subject: 'Đánh giá năng lực'
+  });
+}
+window.startDgnlMockExam = startDgnlMockExam;
+
 function openChemLessonExam(lesId, examId) {
   const les = CHEM_LESSONS.find(l => l.id === lesId);
   const ex = les?.exams.find(e => e.id === examId);
@@ -1387,7 +1552,13 @@ function renderQuestsView() {
     </div>
 
     <div class="duo-card">
-      <h3 style="font-family:var(--font-head);font-size:19px;font-weight:900;margin-bottom:14px;">🎯 Nhiệm vụ hàng ngày</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <h3 style="font-size:19px;font-weight:900;">🎯 Nhiệm vụ hàng ngày</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:12px;font-weight:800;color:var(--text-muted);">Mục tiêu ngày:</span>
+          ${[50, 100, 200].map(g => `<button class="duo-btn duo-btn-sm ${(s.dailyGoal || 50) === g ? 'duo-btn-blue' : 'duo-btn-ghost'}" onclick="setDailyGoalUI(${g})">${g} XP</button>`).join('')}
+        </div>
+      </div>
       ${quests.map(q => {
         const pct = Math.min(100, Math.round((q.cur / q.target) * 100));
         const canClaim = q.cur >= q.target && !q.claimed;
@@ -1557,6 +1728,25 @@ function renderProfileView() {
       <div class="p-stat-box"><b>⚡ ${s.xp}</b><span>Tổng XP</span></div>
       <div class="p-stat-box"><b>🎯 ${nodesDone}</b><span>Bài lộ trình</span></div>
       <div class="p-stat-box"><b>📝 ${doneCount}</b><span>Đề đã làm (TB ${avg})</span></div>
+    </div>
+
+    <div class="duo-card">
+      <h3 style="font-size:18px;font-weight:900;margin-bottom:12px;">🏅 Tủ Huy Hiệu Thành Tích</h3>
+      <div class="ach-grid">
+        ${DuoState.getAchievements(Store.getStreak(), doneCount).map(a => {
+          const pct = Math.min(100, Math.round((a.cur / a.target) * 100));
+          const unlocked = a.cur >= a.target;
+          return `
+            <div class="ach-row" style="${unlocked ? `border-color:${a.color};` : ''}">
+              <div class="ach-ico" style="background:${unlocked ? a.color : 'var(--border-strong)'};">${a.icon}</div>
+              <div class="ach-info">
+                <div class="ach-top"><strong>${a.title}${unlocked ? ' ✓' : ''}</strong><span>${Math.min(a.cur, a.target)} / ${a.target}</span></div>
+                <div class="ach-desc">${a.desc}</div>
+                <div class="quest-bar" style="height:9px;"><div class="quest-bar-fill" style="width:${pct}%;background:${a.color};"></div></div>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
     </div>
 
     <div class="duo-card">
@@ -1891,7 +2081,7 @@ function submitQuiz() {
     if (q.qType === 'mcq') {
       const w = isMoet ? 0.25 : 0.5;
       maxPts += w;
-      if (quizState.answers[q.uid] === q.answer) { pts += w; correct++; } else wrong++;
+      if (quizState.answers[q.uid] === q.answer) { pts += w; correct++; } else { wrong++; DuoState.recordMistake(q, quizState.exam.subject); }
     } else if (q.qType === 'tf') {
       const w = isMoet ? 1.0 : 2.0;
       maxPts += w;
@@ -1899,11 +2089,11 @@ function submitQuiz() {
       let r = 0;
       (q.items || []).forEach((it, i) => { if (obj[i] === it.answer) r++; });
       pts += tfTable[r] * w;
-      if (r === 4) correct++; else wrong++;
+      if (r === 4) correct++; else { wrong++; DuoState.recordMistake(q, quizState.exam.subject); }
     } else {
       const w = isSci ? 0.25 : 0.5;
       maxPts += w;
-      if (checkShortAnswer(q, quizState.answers[q.uid])) { pts += w; correct++; } else wrong++;
+      if (checkShortAnswer(q, quizState.answers[q.uid])) { pts += w; correct++; } else { wrong++; DuoState.recordMistake(q, quizState.exam.subject); }
     }
   });
 
@@ -1942,21 +2132,80 @@ function openFormulasModal(subKey = null) {
   if (subKey) activeFormulaModalSub = subKey;
   else activeFormulaModalSub = activeCourse;
   document.querySelectorAll('#formulaModalTabs button').forEach(b => b.classList.toggle('active', b.dataset.fsub === activeFormulaModalSub));
+  const btnFc = document.getElementById('btnToggleFlashcard');
+  if (btnFc) btnFc.textContent = formulaFlashcardMode ? '📋 Xem danh sách' : '🃏 Flashcard 3D';
   const body = document.getElementById('formulaBody');
   const formulas = getFormulas(activeFormulaModalSub);
-  body.innerHTML = formulas.map(sec => `
-    <div class="formula-card">
-      <h4>${sec.title}</h4>
-      ${sec.items.map(it => `
-        <div class="formula-row">
-          <span class="formula-name">${it.name}</span>
-          ${it.html ? `<div class="eng-formula-html">${it.html}</div>` : `<div>$$${it.latex}$$</div>`}
-        </div>`).join('')}
-    </div>`).join('');
+
+  if (formulaFlashcardMode) {
+    flashcardList = formulas.flatMap(sec => sec.items.map(it => ({ sec: sec.title, ...it })));
+    if (flashcardIdx >= flashcardList.length) flashcardIdx = 0;
+    const fc = flashcardList[flashcardIdx];
+    if (!fc) { body.innerHTML = '<p>Chưa có thẻ công thức cho môn này.</p>'; openModal('formulaModal'); return; }
+    body.innerHTML = `
+      <div class="fc-wrap">
+        <div style="text-align:center;font-size:12.5px;font-weight:800;color:var(--text-muted);">Thẻ ${flashcardIdx + 1} / ${flashcardList.length} • Bấm vào thẻ để lật xem công thức!</div>
+        <div class="fc-stage" id="fcStage" onclick="this.classList.toggle('flipped');DuoSound.pop();">
+          <div class="fc-inner">
+            <div class="fc-face fc-front">
+              <span class="tag tag-purple">${fc.sec}</span>
+              <h3 style="font-size:19px;font-weight:900;color:var(--text-strong);">${fc.name}</h3>
+              <span style="font-size:12px;font-weight:800;color:var(--duo-blue);">👆 Chạm để lật mặt sau</span>
+            </div>
+            <div class="fc-face fc-back">
+              <span class="tag tag-blue">CÔNG THỨC / QUY TẮC</span>
+              <div style="font-size:16px;font-weight:800;color:var(--text-strong);width:100%;">
+                ${fc.html ? `<div class="eng-formula-html">${fc.html}</div>` : `<div>$$${fc.latex}$$</div>`}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="fc-controls">
+          <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="stepFlashcard(-1)">← Thẻ trước</button>
+          <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="document.getElementById('fcStage')?.classList.toggle('flipped');DuoSound.pop();">🔄 Lật thẻ</button>
+          <button class="duo-btn duo-btn-green duo-btn-sm" onclick="stepFlashcard(1)">Thẻ tiếp →</button>
+        </div>
+      </div>`;
+  } else {
+    body.innerHTML = formulas.map(sec => `
+      <div class="formula-card">
+        <h4>${sec.title}</h4>
+        ${sec.items.map(it => `
+          <div class="formula-row">
+            <span class="formula-name">${it.name}</span>
+            ${it.html ? `<div class="eng-formula-html">${it.html}</div>` : `<div>$$${it.latex}$$</div>`}
+          </div>`).join('')}
+      </div>`).join('');
+  }
   renderMathIn(body);
   openModal('formulaModal');
 }
 window.openFormulasModal = openFormulasModal;
+
+function toggleFormulaFlashcard() {
+  formulaFlashcardMode = !formulaFlashcardMode;
+  flashcardIdx = 0;
+  DuoSound.pop();
+  openFormulasModal(activeFormulaModalSub);
+}
+window.toggleFormulaFlashcard = toggleFormulaFlashcard;
+
+function stepFlashcard(delta) {
+  if (!flashcardList.length) return;
+  flashcardIdx = (flashcardIdx + delta + flashcardList.length) % flashcardList.length;
+  DuoSound.pop();
+  openFormulasModal(activeFormulaModalSub);
+}
+window.stepFlashcard = stepFlashcard;
+
+function setDailyGoalUI(g) {
+  DuoState.setDailyGoal(g);
+  DuoSound.pop();
+  showToast(`🎯 Đã đặt mục tiêu ${g} XP / ngày!`);
+  updateAllHUD();
+  renderQuestsView();
+}
+window.setDailyGoalUI = setDailyGoalUI;
 
 function openHeartsModal() {
   const s = DuoState.get();
@@ -2115,7 +2364,7 @@ document.getElementById('mProvince').addEventListener('change', e => { hubState.
 
 // Modals
 document.querySelectorAll('#formulaModalTabs button').forEach(b => b.addEventListener('click', () => openFormulasModal(b.dataset.fsub)));
-['formulaModal', 'heartsModal'].forEach(id => {
+['formulaModal', 'heartsModal', 'streakModal'].forEach(id => {
   document.getElementById(id)?.addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
 });
 

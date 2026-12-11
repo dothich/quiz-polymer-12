@@ -93,10 +93,23 @@ window.DuoPaths = (function () {
     const idx = window.CHEMISTRY_EXAMS_INDEX || [];
     const ckExams = idx.filter(x => x.c === 'lop-12').slice(0, 3);
     const ttExams = idx.filter(x => x.c === 'tot-nghiep').slice(0, 3);
+    const ct = window.CHEM_THEORY_BANK || [];
 
     return [
+      ...(ct.length ? [{
+        id: 'hh_u0', unitNum: 1, title: 'Chặng 1: Hữu Cơ 12 — Ester, Carbohydrate & Amine',
+        desc: 'Luyện thuần lý thuyết trọng tâm 3 chương đầu SGK Hóa 12 GDPT 2018 (không cần máy tính).',
+        color: '#58CC02', shade: '#46A302', mascotMood: 'idle',
+        nodes: [
+          ...(ct[0] ? [{ id: 'hh_ct_c1', kind: 'lesson', icon: 'star', label: 'Chương 1: Ester – Lipid & Xà phòng (10 câu)', xp: 35, loader: async () => ct[0].mcq.map(q => ({ ...q, qType: 'mcq', uid: 'ct_' + q.id })) }] : []),
+          ...(ct[1] ? [{ id: 'hh_ct_c2', kind: 'lesson', icon: 'book', label: 'Chương 2: Carbohydrate (10 câu)', xp: 35, loader: async () => ct[1].mcq.map(q => ({ ...q, qType: 'mcq', uid: 'ct_' + q.id })) }] : []),
+          { id: 'hh_u0_chest', kind: 'chest', icon: 'chest', label: 'Rương Hữu Cơ (+40 💎)', gems: 40 },
+          ...(ct[2] ? [{ id: 'hh_ct_c3', kind: 'lesson', icon: 'bolt', label: 'Chương 3: Amine – Amino Acid – Peptide (8 câu)', xp: 35, loader: async () => ct[2].mcq.map(q => ({ ...q, qType: 'mcq', uid: 'ct_' + q.id })) }] : []),
+          ...(ct[3] && ct[4] ? [{ id: 'hh_ct_c56', kind: 'trophy', icon: 'trophy', label: 'Vượt Chặng: Pin Điện & Đại Cương Kim Loại (12 câu)', xp: 55, loader: async () => [...ct[3].mcq, ...ct[4].mcq].map(q => ({ ...q, qType: 'mcq', uid: 'ct_' + q.id })) }] : [])
+        ]
+      }] : []),
       {
-        id: 'hh_u1', unitNum: 1, title: 'Bài 12: Đại cương về Polymer',
+        id: 'hh_u1', unitNum: ct.length ? 2 : 1, title: 'Bài 12: Đại cương về Polymer',
         desc: 'Khái niệm, danh pháp, tính chất vật lí – hóa học và phương pháp điều chế Polymer.',
         color: '#58CC02', shade: '#46A302', mascotMood: 'idle',
         nodes: [
@@ -108,7 +121,7 @@ window.DuoPaths = (function () {
         ]
       },
       {
-        id: 'hh_u2', unitNum: 2, title: 'Bài 13: Vật liệu Polymer',
+        id: 'hh_u2', unitNum: ct.length ? 3 : 2, title: 'Bài 13: Vật liệu Polymer',
         desc: 'Chất dẻo, vật liệu composite, tơ, cao su, keo dán tổng hợp và kí hiệu tái chế nhựa.',
         color: '#1CB0F6', shade: '#1899D6', mascotMood: 'encourage',
         nodes: [
@@ -120,7 +133,7 @@ window.DuoPaths = (function () {
         ]
       },
       {
-        id: 'hh_u3', unitNum: 3, title: 'Chặng 3: Kiểm Tra Lớp 12 & Thi Thử TN',
+        id: 'hh_u3', unitNum: ct.length ? 4 : 3, title: 'Chặng 4: Kiểm Tra Lớp 12 & Thi Thử TN',
         desc: 'Thực chiến đề chuẩn Bộ GD&ĐT 2025–2026 của các trường THPT và Sở GD&ĐT.',
         color: '#CE82FF', shade: '#A560E8', mascotMood: 'happy',
         nodes: [
@@ -229,9 +242,23 @@ window.DuoPaths = (function () {
     const tt = idx.filter(x => x.c === 'tot-nghiep' && x.cur === '2018').slice(0, 4);
 
     const units = [];
+    const vb = window.ENGLISH_VOCAB_BANK || [];
+    if (vb.length) {
+      units.push({
+        id: 'en_u0', unitNum: 1, title: 'Chặng 1: Từ Vựng & Ngữ Pháp Global Success (Unit 1–10)',
+        desc: 'Luyện Collocations, Phrasal Verbs, So sánh kép, Bị động truyền khiến & Câu điều kiện.',
+        color: '#1CB0F6', shade: '#1899D6', mascotMood: 'idle',
+        nodes: [
+          ...(vb[0] ? [{ id: 'en_vb_1', kind: 'lesson', icon: 'star', label: 'Unit 1–3: Life Stories & Green Living (8 câu)', xp: 30, loader: async () => vb[0].mcq.map(q => ({ ...q, qType: 'mcq', uid: 'ev_' + q.id })) }] : []),
+          ...(vb[1] ? [{ id: 'en_vb_2', kind: 'lesson', icon: 'book', label: 'Unit 4–6: Urbanisation, Work & AI (8 câu)', xp: 30, loader: async () => vb[1].mcq.map(q => ({ ...q, qType: 'mcq', uid: 'ev_' + q.id })) }] : []),
+          { id: 'en_vb_chest', kind: 'chest', icon: 'chest', label: 'Rương Từ Vựng (+40 💎)', gems: 40 },
+          ...(vb[2] ? [{ id: 'en_vb_3', kind: 'trophy', icon: 'trophy', label: 'Unit 7–10: Media, Wildlife & Lifelong Learning (8 câu)', xp: 45, loader: async () => vb[2].mcq.map(q => ({ ...q, qType: 'mcq', uid: 'ev_' + q.id })) }] : [])
+        ]
+      });
+    }
     if (vy) {
       units.push({
-        id: 'en_u1', unitNum: 1, title: 'Chặng 1: Empire Team — Chị Phương Vy',
+        id: 'en_u1', unitNum: units.length + 1, title: `Chặng ${units.length + 1}: Empire Team — Chị Phương Vy`,
         desc: 'Đọc điền Tờ rơi, Sắp xếp hội thoại/thư, Điền khuyết & 2 Bài đọc hiểu có giải thích chi tiết.',
         color: '#FF4B4B', shade: '#EA2B2B', mascotMood: 'idle',
         nodes: [
@@ -245,7 +272,7 @@ window.DuoPaths = (function () {
     }
     if (son) {
       units.push({
-        id: 'en_u2', unitNum: 2, title: 'Chặng 2: Empire Team — Thầy Hoài Sơn',
+        id: 'en_u2', unitNum: units.length + 1, title: `Chặng ${units.length + 1}: Empire Team — Thầy Hoài Sơn`,
         desc: 'Luyện sắc bén kỹ năng Ordering, Jane Goodall, Food Miles, Hallyu & Zero-Waste Cloze.',
         color: '#CE82FF', shade: '#A560E8', mascotMood: 'encourage',
         nodes: [
@@ -276,11 +303,45 @@ window.DuoPaths = (function () {
     return units;
   }
 
+  function buildDgnlUnits() {
+    const bank = window.DGNL_BANK || [];
+    const cols = [
+      { bg: '#6366F1', shade: '#4338CA' },
+      { bg: '#EC4899', shade: '#BE185D' },
+      { bg: '#10B981', shade: '#047857' }
+    ];
+    return bank.map((u, i) => ({
+      id: u.id,
+      unitNum: i + 1,
+      title: u.title,
+      desc: u.desc,
+      color: cols[i % cols.length].bg,
+      shade: cols[i % cols.length].shade,
+      mascotMood: i === 0 ? 'idle' : i === 1 ? 'encourage' : 'happy',
+      nodes: [
+        {
+          id: `${u.id}_n1`, kind: 'lesson', icon: 'star',
+          label: `Khởi động ${u.kicker} (${Math.ceil(u.mcq.length / 2)} câu)`,
+          xp: 35,
+          loader: async () => u.mcq.slice(0, Math.ceil(u.mcq.length / 2)).map(q => ({ ...q, qType: 'mcq', uid: 'dg_' + q.id }))
+        },
+        { id: `${u.id}_chest`, kind: 'chest', icon: 'chest', label: 'Rương ĐGNL (+45 💎)', gems: 45 },
+        {
+          id: `${u.id}_n2`, kind: 'trophy', icon: 'trophy',
+          label: `Vượt Chặng ${u.kicker} (${u.mcq.length} câu tổng hợp)`,
+          xp: 55,
+          loader: async () => u.mcq.map(q => ({ ...q, qType: 'mcq', uid: 'dg_' + q.id }))
+        }
+      ]
+    }));
+  }
+
   return {
     getUnits(subKey) {
       if (subKey === 'vat-li') return buildPhysicsUnits();
       if (subKey === 'hoa') return buildChemUnits();
       if (subKey === 'anh') return buildEnglishUnits();
+      if (subKey === 'dgnl') return buildDgnlUnits();
       return buildMathUnits();
     },
 
@@ -295,8 +356,17 @@ window.DuoPaths = (function () {
         return c.slice(0, n);
       };
       if (subKey === 'hoa') {
-        const pool = [...(window.QUIZ_DATA || []), ...(window.QUIZ_B13_DATA || [])];
+        const ct = (window.CHEM_THEORY_BANK || []).flatMap(ch => ch.mcq);
+        const pool = [...ct, ...(window.QUIZ_DATA || []), ...(window.QUIZ_B13_DATA || [])];
         return pickN(pool, 6).map(q => ({ ...q, qType: 'mcq', uid: 'hp_' + q.id }));
+      }
+      if (subKey === 'anh') {
+        const vb = (window.ENGLISH_VOCAB_BANK || []).flatMap(u => u.mcq);
+        if (vb.length) return pickN(vb, 6).map(q => ({ ...q, qType: 'mcq', uid: 'hp_' + q.id }));
+      }
+      if (subKey === 'dgnl') {
+        const dg = (window.DGNL_BANK || []).flatMap(u => u.mcq);
+        if (dg.length) return pickN(dg, 6).map(q => ({ ...q, qType: 'mcq', uid: 'hp_' + q.id }));
       }
       const pt = (window.PHYSICS_THEORY_BANK || []).flatMap(ch => ch.mcq);
       return pickN(pt, 6).map(q => ({ ...q, qType: 'mcq', uid: 'hp_' + q.id }));
