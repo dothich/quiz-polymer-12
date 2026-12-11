@@ -3,246 +3,317 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ôn Thi Lớp 12 — Toán • Vật Lí • Hóa Học • Tiếng Anh (Chuẩn Bộ GD&amp;ĐT)</title>
+  <title>ÔnThiLớp12 — Học Chuẩn Duolingo • 688 Đề Bộ GD&amp;ĐT (Toán • Lý • Hóa • Anh)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <canvas id="confettiCanvas"></canvas>
 
-  <!-- ==================== TOP NAVBAR (CHUYỂN MÔN 1 CHẠM) ==================== -->
-  <header class="navbar">
-    <div class="navbar-inner">
-      <div class="nav-left">
-        <button class="brand" id="btnLogoHome">
-          <div class="brand-mark">12</div>
-          <div>
-            <div class="brand-title">ÔnThi<span>Lớp12</span></div>
-            <span class="brand-sub">Chuẩn Bộ GD&amp;ĐT • Dành tặng em yêu</span>
-          </div>
+  <!-- ==================== 1. DUOLINGO 3-COLUMN APP SHELL ==================== -->
+  <div id="appShell" class="duo-shell">
+    <!-- Mobile Top HUD -->
+    <header class="duo-mobile-top">
+      <button class="duo-course-pill" id="btnMobCourse" onclick="toggleCourseMenu(event)"></button>
+      <div class="duo-hud-stats">
+        <button class="hud-stat streak" onclick="switchTab('quests')" title="Chuỗi ngày học">🔥 <span class="js-streak">1</span></button>
+        <button class="hud-stat gems" onclick="switchTab('shop')" title="Đá quý">💎 <span class="js-gems">500</span></button>
+        <button class="hud-stat hearts" onclick="openHeartsModal()" title="Tim">❤️ <span class="js-hearts">5</span></button>
+      </div>
+    </header>
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="duo-sidebar" aria-label="Điều hướng chính">
+      <button class="duo-brand" onclick="switchTab('learn')">
+        <span class="duo-brand-owl">🦉</span>
+        <span class="duo-brand-text">ônthi<span>12</span></span>
+      </button>
+
+      <nav class="duo-nav" id="duoNav">
+        <button class="duo-nav-item active" data-tab="learn" onclick="switchTab('learn')">
+          <span class="duo-nav-ico">🏠</span><span>HỌC LỘ TRÌNH</span>
         </button>
-
-        <nav class="nav-subjects" id="navSubjects" aria-label="Chuyển nhanh môn học">
-          <button class="nav-sub-btn active" data-nav="portal">Trang chủ</button>
-          <button class="nav-sub-btn" data-nav="toan">Toán 12</button>
-          <button class="nav-sub-btn" data-nav="vat-li">Vật lí 12</button>
-          <button class="nav-sub-btn" data-nav="hoa">Hóa học 12</button>
-          <button class="nav-sub-btn" data-nav="anh">Tiếng Anh 12</button>
-        </nav>
-      </div>
-
-      <div class="nav-right">
-        <span class="streak-pill" id="streakBadge" title="Chuỗi ngày học liên tiếp">
-          <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-3-2-5.5-6-8.5z"/><path d="M8.5 14.5A2.5 2.5 0 0 0 11 17c1.4 0 2.5-1.1 2.5-2.5"/></svg>
-          <span id="streakText">1 ngày</span>
-        </span>
-        <button class="btn" id="btnOpenFormulas" title="Sổ tay công thức 3 môn">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-          <span>Công thức</span>
+        <button class="duo-nav-item" data-tab="bank" onclick="switchTab('bank')">
+          <span class="duo-nav-ico">📚</span><span>LUYỆN THI (688)</span>
         </button>
-        <button class="btn" id="btnOpenStats" title="Thống kê &amp; Lịch sử làm bài">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <span>Thống kê</span>
+        <button class="duo-nav-item" data-tab="special" onclick="switchTab('special')">
+          <span class="duo-nav-ico">⭐</span><span>ĐẶC BIỆT &amp; LÝ THUYẾT</span>
         </button>
-        <button class="btn hidden" id="btnNavBack">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-          <span id="navBackLabel">Quay lại</span>
+        <button class="duo-nav-item" data-tab="quests" onclick="switchTab('quests')">
+          <span class="duo-nav-ico">🎯</span><span>NHIỆM VỤ</span>
         </button>
-        <div class="btn hidden" id="timerBadge" style="cursor:default;">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span id="timerText">00:00</span>
-        </div>
-        <button class="btn btn-primary hidden" id="btnNavSubmit">Nộp bài</button>
-        <button class="btn btn-icon" id="btnTheme" aria-label="Chuyển chế độ Sáng/Tối">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <button class="duo-nav-item" data-tab="league" onclick="switchTab('league')">
+          <span class="duo-nav-ico">🏆</span><span>GIẢI ĐẤU</span>
         </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- ==================== 1. PORTAL VIEW (TRANG CHỦ TINH GỌN) ==================== -->
-  <main id="portalView" class="container">
-    <section class="portal-hero">
-      <div>
-        <h1>Cổng Ôn Thi Trắc Nghiệm Lớp 12</h1>
-        <p>Đề thi tương tác 100% đúng <strong>ma trận Bộ GD&amp;ĐT</strong> (Toán • Vật lí • Hóa học • Tiếng Anh) &amp; <strong>Bài làm đặc biệt</strong>, không lỗi công thức, chấm điểm tự động ngay khi nộp bài.</p>
-        <div class="search-box">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="portalSearch" placeholder="Tìm nhanh tên đề, tỉnh thành, Empire Team trên cả 4 môn (VD: Hà Nội, Ninh Bình, Empire)..." />
-        </div>
-      </div>
-      <div class="hero-kpi-grid">
-        <div class="hero-kpi"><b id="kpiSubjects">4</b><span>Môn đang mở</span></div>
-        <div class="hero-kpi"><b id="kpiTotalExams">688</b><span>Đề tương tác</span></div>
-        <div class="hero-kpi"><b id="kpiTotalQs">22.710</b><span>Câu có đáp án</span></div>
-        <div class="hero-kpi"><b id="kpiDoneExams">0</b><span>Đề đã làm</span></div>
-      </div>
-    </section>
-
-    <div id="portalSearchResults" class="hidden" style="margin-bottom:26px;">
-      <div class="section-head">
-        <div class="section-title"><span class="section-bar"></span>Kết quả tìm kiếm nhanh (4 môn)</div>
-        <span id="portalSearchCount" class="muted-count"></span>
-      </div>
-      <div class="exam-grid-3" id="portalSearchGrid"></div>
-    </div>
-
-    <!-- 4 Môn Chính Đang Mở (lưới 2x2 cân đối + lối tắt từng kỳ) -->
-    <div class="section-head">
-      <div class="section-title"><span class="section-bar"></span>Chọn môn ôn tập — Vào thẳng từng kỳ</div>
-    </div>
-    <div class="active-subject-grid" id="activeSubjectGrid"></div>
-
-    <!-- Mục Bài làm đặc biệt (Bộ đề tuyển chọn Empire Team & Đề độc quyền) -->
-    <section class="special-showcase" id="portalSpecialSection">
-      <div class="section-head" style="margin-bottom:12px;">
-        <div class="section-title">
-          <span class="section-bar" style="background:linear-gradient(180deg,#f59e0b,#db2777);"></span>
-          ★ Bài làm đặc biệt — Bộ đề tuyển chọn (Empire Team)
-        </div>
-        <div class="special-filter-pills" id="specialFilterPills"></div>
-      </div>
-      <p class="special-sub">Đề tuyển chọn có lời giải chi tiết từng câu, hình vẽ sắc nét &amp; khung bài đọc Tiếng Anh tích hợp — chọn 1 chạm vào làm ngay.</p>
-      <div class="exam-grid-3" id="portalSpecialGrid"></div>
-    </section>
-
-    <!-- Luyện nhanh 1 chạm -->
-    <div class="section-head" style="margin-top:28px;">
-      <div class="section-title"><span class="section-bar"></span>Đề tiêu biểu — 1 chạm vào làm ngay</div>
-    </div>
-    <div class="quick-grid" id="portalQuickGrid"></div>
-
-    <!-- Dải gọn các môn mở rộng tương lai -->
-    <div class="soon-strip" id="soonStrip"></div>
-  </main>
-
-  <!-- ==================== 2. UNIFIED 3-SUBJECT HUB (TOÁN • VẬT LÍ • HÓA HỌC) ==================== -->
-  <main id="mathView" class="container hidden">
-    <!-- Banner môn học gọn + tiến độ + bốc đề ngẫu nhiên -->
-    <section class="hub-banner" id="hubBanner">
-      <div>
-        <div class="hub-kicker" id="hubKicker">Lớp 12 • Chuẩn Bộ GD&amp;ĐT</div>
-        <h1 class="hub-title" id="hubTitle">Toán học 12</h1>
-        <p class="hub-desc" id="hubDesc">Ma trận GDPT 2018 (12 TN • 4 Đ/S • 6 TLN • 90 phút) &amp; CT cũ 2006 (50 TN).</p>
-      </div>
-      <div class="hub-banner-right">
-        <div class="hub-progress-box">
-          <div class="hub-progress-row">
-            <span>Tiến độ hoàn thành</span>
-            <strong id="hubProgressText">0 / 0 đề</strong>
-          </div>
-          <div class="hub-progress-track"><div class="hub-progress-fill" id="hubProgressFill"></div></div>
-        </div>
-        <button class="btn btn-white" id="btnRandomExam">
-          <svg class="icon" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-          <span>Bốc ngẫu nhiên 1 đề chưa làm</span>
+        <button class="duo-nav-item" data-tab="shop" onclick="switchTab('shop')">
+          <span class="duo-nav-ico">🛒</span><span>CỬA HÀNG</span>
         </button>
+        <button class="duo-nav-item" data-tab="profile" onclick="switchTab('profile')">
+          <span class="duo-nav-ico">👤</span><span>HỒ SƠ</span>
+        </button>
+      </nav>
+
+      <div class="duo-sidebar-foot">
+        <button class="duo-mini-toggle" id="btnSoundToggle" onclick="toggleSoundUI()" title="Bật/Tắt âm thanh">🔊 Âm thanh</button>
+        <button class="duo-mini-toggle" id="btnThemeToggle" onclick="toggleThemeUI()" title="Sáng / Tối">🌙 Giao diện</button>
       </div>
-    </section>
+    </aside>
 
-    <!-- Tab nhánh chính gọn gàng -->
-    <div class="hub-main-tabs" id="mathMainTabs"></div>
+    <!-- Center Main Content Area -->
+    <main class="duo-main" id="duoMain">
+      <!-- Hidden KPI anchors synced by tools/exam_cli.py -->
+      <span class="hidden"><b id="kpiTotalExams">688</b><b id="kpiTotalQs">22.710</b></span>
 
-    <!-- Nhánh Sổ tay công thức -->
-    <div id="hubFormulaSection" class="hidden" style="display:grid;gap:14px;"></div>
+      <!-- TAB 1: LEARN (WINDING SKILL PATH) -->
+      <section id="viewLearn" class="duo-tab-view">
+        <div class="duo-path-container" id="duoPathContainer"></div>
+      </section>
 
-    <!-- Nhánh Chuyên đề SGK Polymer (riêng Hóa học 12) -->
-    <div id="hubChemLessonsSection" class="hidden"></div>
-
-    <!-- Nhánh Đề Lý thuyết riêng (riêng Vật lí 12) -->
-    <div id="hubPhysTheorySection" class="hidden"></div>
-
-    <!-- Nhánh Kho đề thi chuẩn Bộ GD -->
-    <div id="hubExamsWrapper">
-      <div class="subtabs-row" id="mathSubTabs"></div>
-
-      <!-- Thanh tìm kiếm + Chip lọc 1 chạm + chuyển chế độ xem Lưới/Danh sách -->
-      <div class="filter-bar-clean">
-        <div class="filter-top-row">
-          <div class="filter-search-wrap">
-            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" id="mSearch" class="filter-input-bare" placeholder="Tìm theo tên trường, tỉnh, Sở GD (VD: Hà Nội, Bắc Ninh, Chuyên)..." />
-          </div>
-          <div class="filter-actions-right">
-            <span id="mathResultCount" class="result-pill"></span>
-            <button class="btn btn-sm" id="btnAdvFilter">Lọc năm / tỉnh ▾</button>
-            <div class="view-toggle" id="viewModeSwitch" title="Chuyển chế độ hiển thị">
-              <button data-vm="grid" class="active" aria-label="Xem dạng lưới">Lưới</button>
-              <button data-vm="list" aria-label="Xem danh sách gọn">Gọn</button>
+      <!-- TAB 2: EXAM BANK (688 BỘ GD&ĐT EXAMS) -->
+      <section id="viewBank" class="duo-tab-view hidden">
+        <div class="duo-bank-wrap">
+          <div class="bank-subject-pills" id="bankSubjectPills"></div>
+          <div class="hub-banner" id="hubBanner">
+            <div>
+              <div class="hub-kicker" id="hubKicker">Kho đề chuẩn Bộ GD&amp;ĐT</div>
+              <h1 class="hub-title" id="hubTitle">Toán học 12</h1>
+              <p class="hub-desc" id="hubDesc"></p>
+            </div>
+            <div class="hub-banner-right">
+              <div class="hub-progress-box">
+                <div class="hub-progress-row"><span>Đã hoàn thành</span><strong id="hubProgressText">0 / 0</strong></div>
+                <div class="hub-progress-track"><div class="hub-progress-fill" id="hubProgressFill"></div></div>
+              </div>
+              <button class="duo-btn duo-btn-white" id="btnRandomExam">🎲 Bốc đề ngẫu nhiên</button>
             </div>
           </div>
-        </div>
 
-        <div class="chip-row" id="hubFilterChips">
-          <button class="f-chip active" data-chip="all">Tất cả</button>
-          <button class="f-chip" data-chip="cur2018">CT mới 2018</button>
-          <button class="f-chip" data-chip="cur2006">CT cũ 2006</button>
-          <button class="f-chip" data-chip="so">Sở GD&amp;ĐT</button>
-          <button class="f-chip" data-chip="todo">Chưa làm</button>
-          <button class="f-chip" data-chip="done">Đã làm</button>
-          <button class="f-chip" data-chip="saved">Đã lưu ★</button>
-        </div>
+          <div class="hub-main-tabs" id="bankMainTabs"></div>
+          <div class="subtabs-row" id="bankSubTabs"></div>
 
-        <div class="adv-filter-row hidden" id="advFilterRow">
-          <select id="mYear" class="filter-select">
-            <option value="all">Tất cả năm (2022–2027)</option>
-            <option value="2027">Năm 2027 (2k9)</option>
-            <option value="2026">Năm 2026 (2k8)</option>
-            <option value="2025">Năm 2025 (2k7)</option>
-            <option value="2024">Năm 2024 (2k6)</option>
-            <option value="2023">Năm 2023</option>
-            <option value="2022">Năm 2022</option>
-          </select>
-          <select id="mRegion" class="filter-select">
-            <option value="all">Tất cả 3 miền</option>
-            <option value="bac">Miền Bắc</option>
-            <option value="trung">Miền Trung &amp; Tây Nguyên</option>
-            <option value="nam">Miền Nam</option>
-          </select>
-          <select id="mProvince" class="filter-select">
-            <option value="all">Tất cả tỉnh/thành</option>
-          </select>
-          <button class="btn btn-sm" id="btnResetFilters">Xóa lọc</button>
+          <div class="filter-bar-clean">
+            <div class="filter-top-row">
+              <div class="filter-search-wrap">
+                <span>🔍</span>
+                <input type="text" id="mSearch" class="filter-input-bare" placeholder="Tìm tên trường, Sở GD, tỉnh thành (VD: Hà Nội, Nghệ An, Ninh Bình)..." />
+              </div>
+              <div class="filter-actions-right">
+                <span id="mathResultCount" class="result-pill"></span>
+                <button class="duo-btn duo-btn-sm duo-btn-ghost" id="btnAdvFilter">Lọc năm / tỉnh ▾</button>
+                <div class="view-toggle" id="viewModeSwitch">
+                  <button data-vm="grid" class="active">Lưới</button>
+                  <button data-vm="list">Gọn</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="chip-row" id="hubFilterChips">
+              <button class="f-chip active" data-chip="all">Tất cả</button>
+              <button class="f-chip" data-chip="cur2018">CT mới 2018</button>
+              <button class="f-chip" data-chip="cur2006">CT cũ 2006</button>
+              <button class="f-chip" data-chip="so">Sở GD&amp;ĐT</button>
+              <button class="f-chip" data-chip="todo">Chưa làm</button>
+              <button class="f-chip" data-chip="done">Đã làm</button>
+              <button class="f-chip" data-chip="saved">Đã lưu ★</button>
+            </div>
+
+            <div class="adv-filter-row hidden" id="advFilterRow">
+              <select id="mYear" class="filter-select">
+                <option value="all">Tất cả năm (2022–2027)</option>
+                <option value="2027">Năm 2027 (2k9)</option>
+                <option value="2026">Năm 2026 (2k8)</option>
+                <option value="2025">Năm 2025 (2k7)</option>
+                <option value="2024">Năm 2024 (2k6)</option>
+                <option value="2023">Năm 2023</option>
+                <option value="2022">Năm 2022</option>
+              </select>
+              <select id="mRegion" class="filter-select">
+                <option value="all">Tất cả 3 miền</option>
+                <option value="bac">Miền Bắc</option>
+                <option value="trung">Miền Trung &amp; Tây Nguyên</option>
+                <option value="nam">Miền Nam</option>
+              </select>
+              <select id="mProvince" class="filter-select">
+                <option value="all">Tất cả tỉnh/thành</option>
+              </select>
+              <button class="duo-btn duo-btn-sm duo-btn-ghost" id="btnResetFilters">Xóa lọc</button>
+            </div>
+          </div>
+
+          <div class="exam-grid-3" id="mathCatalogGrid"></div>
+          <div class="pagination" id="mathPagination"></div>
         </div>
+      </section>
+
+      <!-- TAB 3: SPECIAL & PURE THEORY HUB -->
+      <section id="viewSpecial" class="duo-tab-view hidden">
+        <div class="duo-bank-wrap" id="specialHubWrap"></div>
+      </section>
+
+      <!-- TAB 4: DAILY QUESTS & STREAK -->
+      <section id="viewQuests" class="duo-tab-view hidden">
+        <div class="duo-panel-wrap" id="questsWrap"></div>
+      </section>
+
+      <!-- TAB 5: 10-TIER WEEKLY LEAGUE -->
+      <section id="viewLeague" class="duo-tab-view hidden">
+        <div class="duo-panel-wrap" id="leagueWrap"></div>
+      </section>
+
+      <!-- TAB 6: GEM SHOP & MASCOT WARDROBE -->
+      <section id="viewShop" class="duo-tab-view hidden">
+        <div class="duo-panel-wrap" id="shopWrap"></div>
+      </section>
+
+      <!-- TAB 7: PROFILE, STATS & SYNC -->
+      <section id="viewProfile" class="duo-tab-view hidden">
+        <div class="duo-panel-wrap" id="profileWrap"></div>
+      </section>
+    </main>
+
+    <!-- Right HUD Sidebar (Desktop) -->
+    <aside class="duo-right-rail" id="duoRightRail">
+      <div class="duo-hud-bar">
+        <div class="course-dropdown-wrap">
+          <button class="duo-course-pill" id="btnDeskCourse" onclick="toggleCourseMenu(event)"></button>
+        </div>
+        <button class="hud-stat streak" onclick="switchTab('quests')" title="Chuỗi ngày học liên tiếp">🔥 <span class="js-streak">1</span></button>
+        <button class="hud-stat gems" onclick="switchTab('shop')" title="Đá quý">💎 <span class="js-gems">500</span></button>
+        <button class="hud-stat hearts" onclick="openHeartsModal()" title="Tim hiện tại">❤️ <span class="js-hearts">5</span></button>
       </div>
 
-      <div class="exam-grid-3" id="mathCatalogGrid"></div>
-      <div class="pagination" id="mathPagination"></div>
-    </div>
-  </main>
+      <div id="boostBanner" class="boost-banner hidden"></div>
+      <div id="hudLeagueCard" class="duo-side-card"></div>
+      <div id="hudQuestsCard" class="duo-side-card"></div>
+      <div id="hudQuickCard" class="duo-side-card"></div>
+    </aside>
 
-  <!-- ==================== 3. INTERACTIVE QUIZ VIEW ==================== -->
+    <!-- Mobile Bottom Navigation -->
+    <nav class="duo-bottom-nav" id="duoBottomNav">
+      <button class="bnav-btn active" data-tab="learn" onclick="switchTab('learn')"><span>🏠</span><small>Học</small></button>
+      <button class="bnav-btn" data-tab="bank" onclick="switchTab('bank')"><span>📚</span><small>688 Đề</small></button>
+      <button class="bnav-btn" data-tab="special" onclick="switchTab('special')"><span>⭐</span><small>Đặc biệt</small></button>
+      <button class="bnav-btn" data-tab="league" onclick="switchTab('league')"><span>🏆</span><small>Giải đấu</small></button>
+      <button class="bnav-btn" data-tab="profile" onclick="switchTab('profile')"><span>👤</span><small>Hồ sơ</small></button>
+    </nav>
+  </div>
+
+  <!-- Course Switcher Popover (like Duolingo Flag Menu) -->
+  <div id="coursePopover" class="course-popover hidden"></div>
+
+  <!-- ==================== 2. FULL-SCREEN DUOLINGO LESSON VIEW ==================== -->
+  <div id="duoLessonView" class="duo-lesson-shell hidden">
+    <header class="lesson-top">
+      <button class="lesson-close" id="btnLessonClose" title="Thoát bài học">✕</button>
+      <div class="lesson-prog-track">
+        <div class="lesson-prog-fill" id="lessonProgFill"><div class="lesson-prog-gloss"></div></div>
+      </div>
+      <span class="lesson-combo hidden" id="lessonCombo">🔥 3x</span>
+      <div class="lesson-hearts" id="lessonHearts">❤️ 5</div>
+      <button class="lesson-mute" id="btnLessonMute" onclick="toggleSoundUI()" title="Bật/tắt âm thanh">🔊</button>
+    </header>
+
+    <div class="lesson-requeue-banner hidden" id="lessonRequeueBanner">
+      🔁 <strong>ÔN LẠI CÂU SAI!</strong> Làm đúng các câu vừa nhầm để hoàn thành bài học nhé!
+    </div>
+
+    <main class="lesson-stage">
+      <div class="lesson-meta-row">
+        <span class="lesson-kicker" id="lessonKicker">BÀI HỌC LỘ TRÌNH</span>
+        <span class="lesson-counter" id="lessonCounter">Câu 1 / 10</span>
+      </div>
+      <div id="lessonBody"></div>
+    </main>
+
+    <!-- Sticky Bottom Check Bar -->
+    <footer class="lesson-footer" id="lessonFooter">
+      <div class="lesson-footer-inner">
+        <button class="duo-btn duo-btn-ghost" id="btnLessonSkip">BỎ QUA</button>
+        <button class="duo-btn duo-btn-green duo-btn-lg" id="btnLessonCheck" disabled>KIỂM TRA</button>
+      </div>
+    </footer>
+
+    <!-- Slide-Up Authentic Duolingo Feedback Sheet -->
+    <div class="duo-feedback-sheet hidden" id="lessonFeedback">
+      <div class="feedback-inner">
+        <div class="feedback-left">
+          <div class="feedback-mascot" id="feedbackMascot"></div>
+          <div>
+            <div class="feedback-title" id="feedbackTitle">Chính xác!</div>
+            <div class="feedback-exp" id="feedbackExp"></div>
+          </div>
+        </div>
+        <button class="duo-btn duo-btn-lg" id="btnLessonNext">TIẾP TỤC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. LESSON COMPLETE CELEBRATION VIEW ==================== -->
+  <div id="duoCompleteView" class="duo-complete-shell hidden">
+    <div class="complete-card">
+      <div id="completeMascot"></div>
+      <h1 id="completeHeadline">Hoàn thành bài học!</h1>
+      <p id="completeSub">Phong độ quá đỉnh! Kiến thức đã vào đầu chắc nịch rồi đó!</p>
+      <div class="complete-stats">
+        <div class="cstat-box gold">
+          <div class="cstat-lbl">TỔNG XP</div>
+          <div class="cstat-val" id="completeXp">+35 XP</div>
+        </div>
+        <div class="cstat-box green">
+          <div class="cstat-lbl">CHÍNH XÁC</div>
+          <div class="cstat-val" id="completeAcc">100%</div>
+        </div>
+        <div class="cstat-box blue">
+          <div class="cstat-lbl">ĐÁ QUÝ</div>
+          <div class="cstat-val" id="completeGems">+15 💎</div>
+        </div>
+      </div>
+      <div class="complete-actions">
+        <button class="duo-btn duo-btn-green duo-btn-lg" id="btnCompleteDone">TIẾP TỤC LỘ TRÌNH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. FULL BỘ GD&ĐT EXAM ROOM (50P / 90P — NO HEART LOCK) ==================== -->
   <div id="quizView" class="hidden">
-    <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="progressFill"></div></div>
-    <div class="quiz-topbar">
-      <div>
-        <strong id="activeExamTitle" style="font-size:15px;"></strong>
-        <div id="progressSub" style="font-size:12.5px;color:var(--text-muted);">Đã làm 0/0 câu</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <div class="segmented" id="modeSwitch">
-          <button data-mode="practice" class="active">Luyện tập</button>
-          <button data-mode="exam">Phòng thi</button>
+    <header class="exam-room-nav">
+      <div class="exam-room-nav-inner">
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" id="btnExamExit">← Thoát phòng thi</button>
+        <div class="exam-room-title-wrap">
+          <strong id="activeExamTitle"></strong>
+          <span id="progressSub">Đã làm 0/0 câu</span>
         </div>
-        <button class="btn" id="btnShuffle">Trộn đề</button>
+        <div class="exam-room-controls">
+          <div class="segmented" id="modeSwitch">
+            <button data-mode="practice" class="active">Luyện tập</button>
+            <button data-mode="exam">Phòng thi</button>
+          </div>
+          <div class="timer-chip" id="timerBadge">⏱ <span id="timerText">00:00</span></div>
+          <button class="duo-btn duo-btn-sm duo-btn-green" id="btnNavSubmit">Nộp bài</button>
+        </div>
       </div>
-    </div>
+      <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="progressFill"></div></div>
+    </header>
 
     <main class="quiz-layout">
       <section>
         <div class="result-banner" id="resultBanner">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div>
-              <h2 id="resultHeadline" style="font-size:20px;font-weight:800;">Kết quả bài làm</h2>
-              <p id="resultEncouragement" style="font-size:13.5px;opacity:0.95;"></p>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div id="resultMascot"></div>
+              <div>
+                <h2 id="resultHeadline" style="font-size:21px;font-weight:900;">Kết quả bài làm</h2>
+                <p id="resultEncouragement" style="font-size:13.5px;opacity:0.95;"></p>
+                <div id="resultRewardsPill" style="margin-top:6px;font-size:13px;font-weight:800;"></div>
+              </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn" id="btnReviewWrong" style="background:rgba(255,255,255,0.92);color:#0f172a;border:none;">Dò câu sai &amp; lời giải</button>
-              <button class="btn" id="btnRetryWrong" style="background:#fff;color:#0f172a;border:none;">Làm lại câu sai</button>
-              <button class="btn" id="btnRestart" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">Làm đề mới</button>
+              <button class="duo-btn duo-btn-sm duo-btn-white" id="btnReviewWrong">Dò câu sai</button>
+              <button class="duo-btn duo-btn-sm duo-btn-white" id="btnRetryWrong">Làm lại câu sai</button>
+              <button class="duo-btn duo-btn-sm duo-btn-gold" id="btnRestart">Làm đề mới</button>
             </div>
           </div>
           <div class="result-grid">
@@ -253,7 +324,7 @@
           </div>
         </div>
 
-        <article class="card" id="questionCard"></article>
+        <article class="duo-card" id="questionCard"></article>
       </section>
 
       <aside class="sidebar" id="paletteSidebar">
@@ -263,25 +334,26 @@
         </div>
         <div class="palette-grid" id="paletteGrid"></div>
         <div class="sidebar-actions">
-          <button class="btn btn-accent" id="btnSubmitSide">Nộp bài &amp; Xem điểm</button>
-          <button class="btn" id="btnResetSide">Làm lại từ đầu</button>
+          <button class="duo-btn duo-btn-green" id="btnSubmitSide">Nộp bài &amp; Nhận XP</button>
+          <button class="duo-btn duo-btn-ghost" id="btnShuffle">Trộn đề</button>
+          <button class="duo-btn duo-btn-ghost" id="btnResetSide">Làm lại từ đầu</button>
         </div>
       </aside>
     </main>
 
     <div class="mobile-bar">
-      <button class="btn" id="mPrev">← Trước</button>
-      <button class="btn" id="mPalette">Bảng câu (<span id="mCount">0/0</span>)</button>
-      <button class="btn btn-primary" id="mNext">Tiếp →</button>
+      <button class="duo-btn duo-btn-sm duo-btn-ghost" id="mPrev">← Trước</button>
+      <button class="duo-btn duo-btn-sm duo-btn-ghost" id="mPalette">Câu (<span id="mCount">0/0</span>)</button>
+      <button class="duo-btn duo-btn-sm duo-btn-green" id="mNext">Tiếp →</button>
     </div>
   </div>
 
-  <!-- ==================== MODAL: SỔ TAY CÔNG THỨC ĐA MÔN ==================== -->
+  <!-- ==================== MODAL 1: SỔ TAY CÔNG THỨC & NGỮ PHÁP 4 MÔN ==================== -->
   <div id="formulaModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <h3 style="font-size:16px;font-weight:800;">Sổ Tay Công Thức</h3>
+          <h3 style="font-size:17px;font-weight:900;">📖 Sổ Tay Kiến Thức</h3>
           <div class="segmented" id="formulaModalTabs">
             <button data-fsub="toan" class="active">Toán 12</button>
             <button data-fsub="vat-li">Vật lí 12</button>
@@ -289,23 +361,24 @@
             <button data-fsub="anh">Tiếng Anh 12</button>
           </div>
         </div>
-        <button class="btn" onclick="closeModal('formulaModal')">Đóng</button>
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" onclick="closeModal('formulaModal')">Đóng</button>
       </div>
       <div class="modal-body" id="formulaBody"></div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: THỐNG KÊ & LỊCH SỬ LÀM BÀI ==================== -->
-  <div id="statsModal" class="modal-backdrop hidden">
-    <div class="modal-box">
+  <!-- ==================== MODAL 2: TRUNG TÂM TIM (HEARTS CENTER) ==================== -->
+  <div id="heartsModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:460px;">
       <div class="modal-head">
-        <h3 style="font-size:16.5px;font-weight:800;">Thống Kê &amp; Lịch Sử Ôn Thi</h3>
-        <button class="btn" onclick="closeModal('statsModal')">Đóng</button>
+        <h3 style="font-size:17px;font-weight:900;">❤️ Trung Tâm Tim</h3>
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" onclick="closeModal('heartsModal')">Đóng</button>
       </div>
-      <div class="modal-body" id="statsBody"></div>
+      <div class="modal-body" id="heartsModalBody"></div>
     </div>
   </div>
 
+  <!-- Scripts -->
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="data.js"></script>
@@ -321,6 +394,10 @@
   <script src="data/physics-theory.js"></script>
   <script src="data/chem-formulas.js"></script>
   <script src="data/english-formulas.js"></script>
-  <script src="app.js"></script>
+  <script src="js/duo-sound.js"></script>
+  <script src="js/duo-mascot.js"></script>
+  <script src="js/duo-state.js"></script>
+  <script src="js/duo-paths.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
