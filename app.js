@@ -619,7 +619,7 @@ function renderLearnPath() {
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;flex-wrap:wrap;">
       <div>
-        <div style="font-size:11.5px;font-weight:900;text-transform:uppercase;color:var(--duo-green-dark);letter-spacing:.06em;">100% Lý thuyết &amp; Hỏi Công thức (TN + Đúng/Sai)</div>
+        <div style="font-size:11.5px;font-weight:900;text-transform:uppercase;color:var(--duo-green-dark);letter-spacing:.06em;">100% Lý thuyết &amp; Hỏi Công thức • ${DuoPaths.getTheoryCount ? DuoPaths.getTheoryCount(activeCourse) : ''} câu (TN + Đúng/Sai)</div>
         <h2 style="font-size:23px;font-weight:900;margin-top:2px;color:var(--text-strong);">${cm.icon} ${cm.name}</h2>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
