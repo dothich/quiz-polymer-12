@@ -1536,7 +1536,7 @@ function getDgnlSubjectPools() {
     { id: 'vietnamese', group: 'Phần 1: Sử dụng Ngôn ngữ', icon: '📖', name: 'Tiếng Việt', color: '#EC4899', qs: [...tag(dg[2]?.mcq || [], 'dgv'), ...tag(s.vietnamese || [], 'dgsv')] },
     { id: 'english',    group: 'Phần 1: Sử dụng Ngôn ngữ', icon: '🇬🇧', name: 'Tiếng Anh', color: '#CE82FF', qs: [...tag((window.ENGLISH_VOCAB_BANK || []).flatMap(u => u.mcq || []), 'dge1'), ...tag(m.english?.mcq || [], 'dge2')] },
     { id: 'math',       group: 'Phần 2: Toán học',         icon: '📐', name: 'Toán học',  color: '#1CB0F6', qs: [...tag(dg[0]?.mcq || [], 'dgm0'), ...tag((window.MATH_THEORY_BANK || []).flatMap(c => c.mcq || []), 'dgm1'), ...tag(m.math?.mcq || [], 'dgm2')] },
-    { id: 'logic',      group: 'Phần 3: Tư duy Khoa học',  icon: '🧩', name: 'Logic & Số liệu', color: '#6366F1', qs: [...tag(dg[1]?.mcq || [], 'dgl1'), ...tag(dg[1]?.tf || [], 'dgltf')] },
+    { id: 'logic',      group: 'Phần 3: Tư duy Khoa học',  icon: '🧩', name: 'Logic & Số liệu', color: '#6366F1', qs: [...tag(dg[1]?.mcq || [], 'dgl1'), ...tag(window.DGNL_LOGIC_BANK || [], 'dglg'), ...tag(dg[1]?.tf || [], 'dgltf')] },
     { id: 'physics',    group: 'Phần 3: Tư duy Khoa học',  icon: '⚡', name: 'Vật lí',    color: '#FF9600', qs: [...tag((window.PHYSICS_THEORY_BANK || []).flatMap(c => c.mcq || []), 'dgp1'), ...tag(m.physics?.mcq || [], 'dgp2')] },
     { id: 'chemistry',  group: 'Phần 3: Tư duy Khoa học',  icon: '🧪', name: 'Hóa học',   color: '#58CC02', qs: [...tag((window.CHEM_THEORY_BANK || []).flatMap(c => c.mcq || []), 'dgc1'), ...tag(m.chemistry?.mcq || [], 'dgc2')] },
     { id: 'biology',    group: 'Phần 3: Tư duy Khoa học',  icon: '🧬', name: 'Sinh học',  color: '#10B981', qs: tag(s.biology || [], 'dgb') },
@@ -1562,15 +1562,15 @@ function getDgnlFixedExams() {
     id: ex.id, kind: 'hsa', isPdf: true, title: ex.t, badge: ex.et,
     subLabel: `${ex.sub} • Đề PDF gốc`, count: ex.n, tl: ex.tl
   }));
-  const vact = Array.from({ length: 20 }, (_, i) => ({
+  const vact = Array.from({ length: 30 }, (_, i) => ({
     id: `vact_std_${i + 1}`, kind: 'vact', isPdf: false, seed: 202600 + i * 37,
     title: `Đề Thi Thử ĐGNL ĐHQG TP.HCM (V-ACT) — Đề Số ${i + 1}`,
-    badge: 'V-ACT • ĐHQG HCM', subLabel: '4 phần: Tiếng Việt • Anh • Toán • Khoa học', count: 120, tl: 120
+    badge: 'V-ACT • ĐHQG HCM', subLabel: '4 phần: Tiếng Việt (30) • Anh (30) • Toán (30) • Logic & KH (30)', count: 120, tl: 120
   }));
-  const hsa = Array.from({ length: 10 }, (_, i) => ({
+  const hsa = Array.from({ length: 20 }, (_, i) => ({
     id: `hsa_std_${i + 1}`, kind: 'hsa', isPdf: false, seed: 302600 + i * 53,
     title: `Đề Thi Thử ĐGNL ĐHQG Hà Nội (HSA) — Đề Số ${i + 1}`,
-    badge: 'HSA • ĐHQG HN', subLabel: '3 phần: Định lượng • Định tính • Khoa học', count: 75, tl: 75
+    badge: 'HSA • ĐHQG HN', subLabel: '3 phần: Định lượng • Định tính • Logic & Khoa học', count: 75, tl: 75
   }));
   return [...official, ...vact, ...hsa];
 }
@@ -1584,11 +1584,13 @@ function startDgnlFixedExam(examId) {
   const sciPool = [...byId('logic'), ...byId('physics'), ...byId('chemistry'), ...byId('biology'), ...byId('history'), ...byId('geography'), ...byId('civics')];
   let qs = [];
   if (ex.kind === 'vact') {
+    const pureSci = [...byId('physics'), ...byId('chemistry'), ...byId('biology'), ...byId('history'), ...byId('geography'), ...byId('civics')];
     qs = [
       ...seededPick(byId('vietnamese'), 30, ex.seed + 1).map(q => ({ ...q, partLabel: 'Phần 1: Tiếng Việt (1–30)' })),
       ...seededPick(byId('english'), 30, ex.seed + 2).map(q => ({ ...q, partLabel: 'Phần 1: Tiếng Anh (31–60)' })),
       ...seededPick(byId('math'), 30, ex.seed + 3).map(q => ({ ...q, partLabel: 'Phần 2: Toán học (61–90)' })),
-      ...seededPick(sciPool, 30, ex.seed + 4).map(q => ({ ...q, partLabel: 'Phần 3: Tư duy Khoa học (91–120)' }))
+      ...seededPick(byId('logic'), 12, ex.seed + 4).map(q => ({ ...q, partLabel: 'Phần 3: Logic & Phân tích số liệu (91–102)' })),
+      ...seededPick(pureSci, 18, ex.seed + 5).map(q => ({ ...q, partLabel: 'Phần 3: Suy luận Khoa học (103–120)' }))
     ];
   } else {
     qs = [
