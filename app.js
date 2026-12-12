@@ -85,7 +85,8 @@ let flashcardList = [];
 let authModalMode = 'register'; // 'register' | 'login'
 let leagueMode = 'friends';     // 'friends' | 'bots'
 let leagueSort = 'weekly';      // 'weekly' | 'total' | 'lessons' | 'exams' | 'streak'
-let dgnlSubTab = 'overview';    // 'overview' | 'vietnamese' | 'english' | 'math' | 'logic' | 'physics' | 'chemistry' | 'biology' | 'history' | 'geography' | 'civics'
+let dgnlSubTab = 'overview';    // 'overview' | 'exams' | 'vietnamese' | ...
+let dgnlExamFilter = 'all';     // 'all' | 'vact' | 'hsa'
 const Store = {
   getHistory: () => JSON.parse(localStorage.getItem('ont12_history') || '[]'),
   addHistory(entry) {
@@ -1545,43 +1546,136 @@ function getDgnlSubjectPools() {
   ];
 }
 
+function seededPick(arr, count, seed) {
+  const copy = [...(arr || [])];
+  let s = seed >>> 0;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
+}
+
+function getDgnlFixedExams() {
+  const official = (window.DGNL_EXAMS_INDEX || []).map(ex => ({
+    id: ex.id, kind: 'hsa', isPdf: true, title: ex.t, badge: ex.et,
+    subLabel: `${ex.sub} • Đề PDF gốc`, count: ex.n, tl: ex.tl
+  }));
+  const vact = Array.from({ length: 20 }, (_, i) => ({
+    id: `vact_std_${i + 1}`, kind: 'vact', isPdf: false, seed: 202600 + i * 37,
+    title: `Đề Thi Thử ĐGNL ĐHQG TP.HCM (V-ACT) — Đề Số ${i + 1}`,
+    badge: 'V-ACT • ĐHQG HCM', subLabel: '4 phần: Tiếng Việt • Anh • Toán • Khoa học', count: 120, tl: 120
+  }));
+  const hsa = Array.from({ length: 10 }, (_, i) => ({
+    id: `hsa_std_${i + 1}`, kind: 'hsa', isPdf: false, seed: 302600 + i * 53,
+    title: `Đề Thi Thử ĐGNL ĐHQG Hà Nội (HSA) — Đề Số ${i + 1}`,
+    badge: 'HSA • ĐHQG HN', subLabel: '3 phần: Định lượng • Định tính • Khoa học', count: 75, tl: 75
+  }));
+  return [...official, ...vact, ...hsa];
+}
+
+function startDgnlFixedExam(examId) {
+  const ex = getDgnlFixedExams().find(x => x.id === examId);
+  if (!ex) return;
+  if (ex.isPdf) { openInteractiveExam('dgnl', ex.id); return; }
+  const pools = getDgnlSubjectPools();
+  const byId = id => (pools.find(p => p.id === id)?.qs || []).filter(q => q.qType === 'mcq');
+  const sciPool = [...byId('logic'), ...byId('physics'), ...byId('chemistry'), ...byId('biology'), ...byId('history'), ...byId('geography'), ...byId('civics')];
+  let qs = [];
+  if (ex.kind === 'vact') {
+    qs = [
+      ...seededPick(byId('vietnamese'), 30, ex.seed + 1).map(q => ({ ...q, partLabel: 'Phần 1: Tiếng Việt (1–30)' })),
+      ...seededPick(byId('english'), 30, ex.seed + 2).map(q => ({ ...q, partLabel: 'Phần 1: Tiếng Anh (31–60)' })),
+      ...seededPick(byId('math'), 30, ex.seed + 3).map(q => ({ ...q, partLabel: 'Phần 2: Toán học (61–90)' })),
+      ...seededPick(sciPool, 30, ex.seed + 4).map(q => ({ ...q, partLabel: 'Phần 3: Tư duy Khoa học (91–120)' }))
+    ];
+  } else {
+    qs = [
+      ...seededPick(byId('math'), 25, ex.seed + 1).map(q => ({ ...q, partLabel: 'Phần 1: Tư duy Định lượng (Toán)' })),
+      ...seededPick(byId('vietnamese'), 25, ex.seed + 2).map(q => ({ ...q, partLabel: 'Phần 2: Tư duy Định tính (Ngôn ngữ)' })),
+      ...seededPick([...byId('english'), ...sciPool], 25, ex.seed + 3).map(q => ({ ...q, partLabel: 'Phần 3: Khoa học & Tiếng Anh' }))
+    ];
+  }
+  launchInteractiveQuiz({
+    id: ex.id, title: ex.title, type: 'dgnl-mock', timeLimit: ex.tl,
+    questions: qs, subject: `ĐGNL • ${ex.badge}`
+  });
+}
+window.startDgnlFixedExam = startDgnlFixedExam;
+
+function setDgnlExamFilter(f) { dgnlExamFilter = f; DuoSound.pop(); renderDgnlHub(); }
+window.setDgnlExamFilter = setDgnlExamFilter;
+
 function renderDgnlHub() {
   const wrap = document.getElementById('dgnlHubWrap');
   if (!wrap) return;
   const pools = getDgnlSubjectPools();
-  const totalQs = pools.reduce((a, p) => a + p.qs.length, 0);
-  const officialExams = window.DGNL_EXAMS_INDEX || [];
-
-  const officialHtml = officialExams.length ? `
-    <div style="margin-bottom:20px;">
-      <h3 style="font-size:17px;font-weight:900;color:var(--text-strong);margin-bottom:10px;">📄 Đề Minh Họa &amp; Tham Khảo Chính Thức ĐGNL (${officialExams.length} đề PDF nguyên bản)</h3>
-      <div class="exam-grid-3">
-        ${officialExams.map(ex => `
-          <div class="exam-card" style="border-color:#6366F1;">
-            <div class="exam-card-tags">
-              <span class="tag tag-purple">${ex.et}</span>
-              <span class="tag tag-blue">${ex.sub}</span>
-              <span class="tag tag-green">${ex.n} câu • ${ex.tl}p</span>
-            </div>
-            <div class="exam-card-title">${ex.t}</div>
-            <div class="exam-card-meta">Đề gốc công khai cắt nét Page-Atlas • Chấm điểm tự động kèm đáp án chuẩn.</div>
-            <div class="exam-card-actions">
-              <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="openInteractiveExam('dgnl','${ex.id}')">Làm đề chính thức (${ex.tl}p)</button>
-            </div>
-          </div>`).join('')}
-      </div>
-    </div>` : '';
+  const lessonCount = p => Math.max(1, Math.ceil(p.qs.length / 20));
+  const totalLessons = pools.reduce((a, p) => a + lessonCount(p), 0);
+  const allExams = getDgnlFixedExams();
+  const doneMap = Store.getDoneMap();
 
   const tabsHtml = `
     <div class="hub-main-tabs" style="margin-bottom:16px;">
-      <button class="hub-main-btn ${dgnlSubTab === 'overview' ? 'active' : ''}" onclick="setDgnlSubTab('overview')">🎯 Tất cả phân môn (${pools.length})</button>
-      ${pools.map(p => `<button class="hub-main-btn ${dgnlSubTab === p.id ? 'active' : ''}" onclick="setDgnlSubTab('${p.id}')">${p.icon} ${p.name} (${p.qs.length})</button>`).join('')}
+      <button class="hub-main-btn ${dgnlSubTab === 'overview' ? 'active' : ''}" onclick="setDgnlSubTab('overview')">🎯 Tổng quan (${totalLessons} bài)</button>
+      <button class="hub-main-btn ${dgnlSubTab === 'exams' ? 'active' : ''}" onclick="setDgnlSubTab('exams')">📄 Kho Đề ĐGNL (${allExams.length} đề)</button>
+      ${pools.map(p => `<button class="hub-main-btn ${dgnlSubTab === p.id ? 'active' : ''}" onclick="setDgnlSubTab('${p.id}')">${p.icon} ${p.name} (${lessonCount(p)} bài)</button>`).join('')}
     </div>`;
 
   let bodyHtml = '';
-  if (dgnlSubTab === 'overview') {
+  if (dgnlSubTab === 'exams') {
+    const filtered = allExams.filter(x => dgnlExamFilter === 'all' || x.kind === dgnlExamFilter);
+    bodyHtml = `
+      <div class="subtabs-row" style="margin-bottom:14px;">
+        <button class="subtab-btn ${dgnlExamFilter === 'all' ? 'active' : ''}" onclick="setDgnlExamFilter('all')">Tất cả (${allExams.length} đề)</button>
+        <button class="subtab-btn ${dgnlExamFilter === 'vact' ? 'active' : ''}" onclick="setDgnlExamFilter('vact')">V-ACT ĐHQG TP.HCM (${allExams.filter(x => x.kind === 'vact').length} đề)</button>
+        <button class="subtab-btn ${dgnlExamFilter === 'hsa' ? 'active' : ''}" onclick="setDgnlExamFilter('hsa')">HSA ĐHQG Hà Nội (${allExams.filter(x => x.kind === 'hsa').length} đề)</button>
+      </div>
+      <div class="exam-grid-3">
+        ${filtered.map(ex => {
+          const isDone = !!doneMap[ex.id];
+          const best = Store.getBest(ex.id);
+          return `
+            <div class="exam-card ${isDone ? 'is-done' : ''}" style="${ex.isPdf ? 'border-color:#6366F1;' : ''}">
+              <div class="exam-card-tags">
+                <span class="tag ${ex.kind === 'vact' ? 'tag-purple' : 'tag-blue'}">${ex.badge}</span>
+                <span class="tag tag-slate">${ex.tl} phút</span>
+                ${best ? `<span class="tag tag-green">★ ${best}đ</span>` : ''}
+              </div>
+              <div class="exam-card-title">${ex.title}</div>
+              <div class="exam-card-meta">${ex.subLabel} • Chấm điểm tự động &amp; lưu điểm cao nhất.</div>
+              <div class="exam-card-actions">
+                <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="startDgnlFixedExam('${ex.id}')">${isDone ? 'Làm lại đề' : 'Vào phòng thi'}</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  } else if (dgnlSubTab === 'overview') {
     const groups = [...new Set(pools.map(p => p.group))];
-    bodyHtml = officialHtml + groups.map(g => `
+    const featuredExams = allExams.slice(0, 4);
+    const topExamsHtml = `
+      <div style="margin-bottom:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <h3 style="font-size:17px;font-weight:900;color:var(--text-strong);">📄 Kho Đề Thi Thử ĐGNL Nổi Bật (${allExams.length} đề V-ACT &amp; HSA)</h3>
+          <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="setDgnlSubTab('exams')">Xem trọn bộ ${allExams.length} đề →</button>
+        </div>
+        <div class="exam-grid-3">
+          ${featuredExams.map(ex => `
+            <div class="exam-card" style="${ex.isPdf ? 'border-color:#6366F1;' : ''}">
+              <div class="exam-card-tags">
+                <span class="tag ${ex.kind === 'vact' ? 'tag-purple' : 'tag-blue'}">${ex.badge}</span>
+                <span class="tag tag-green">${ex.tl} phút</span>
+              </div>
+              <div class="exam-card-title">${ex.title}</div>
+              <div class="exam-card-meta">${ex.subLabel}</div>
+              <div class="exam-card-actions">
+                <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="startDgnlFixedExam('${ex.id}')">Vào phòng thi</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+    bodyHtml = topExamsHtml + groups.map(g => `
       <div style="margin-bottom:20px;">
         <h3 style="font-size:17px;font-weight:900;color:var(--text-strong);margin-bottom:10px;">${g}</h3>
         <div class="exam-grid-3">
@@ -1590,14 +1684,14 @@ function renderDgnlHub() {
               <div class="exam-card-head">
                 <div class="exam-card-tags">
                   <span class="tag tag-purple">${p.icon} ${p.name}</span>
-                  <span class="tag tag-green">${p.qs.length} câu</span>
+                  <span class="tag tag-green">${lessonCount(p)} bài luyện</span>
                 </div>
               </div>
               <div class="exam-card-title">Luyện chuyên sâu ${p.name} chuẩn ĐGNL</div>
-              <div class="exam-card-meta">Chia bài nhỏ 20 câu kiểu Duolingo hoặc luyện đề bấm giờ 25 phút.</div>
+              <div class="exam-card-meta">Gồm ${lessonCount(p)} bài ngắn học kiểu Duolingo hoặc thi bấm giờ chuyên môn.</div>
               <div class="exam-card-actions">
-                <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="setDgnlSubTab('${p.id}')">Mở các bài (${Math.max(1, Math.ceil(p.qs.length / 20))})</button>
-                <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',0,20,'exam')">⏱️ 20 câu</button>
+                <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="setDgnlSubTab('${p.id}')">Mở ${lessonCount(p)} bài học</button>
+                <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',0,20,'exam')">⏱️ Luyện nhanh</button>
               </div>
             </div>`).join('')}
         </div>
@@ -1605,21 +1699,20 @@ function renderDgnlHub() {
   } else {
     const p = pools.find(x => x.id === dgnlSubTab) || pools[0];
     const chunkSize = 20;
-    const totalChunks = Math.max(1, Math.ceil(p.qs.length / chunkSize));
+    const totalChunks = lessonCount(p);
     const cards = [];
     for (let i = 0; i < totalChunks; i++) {
       const start = i * chunkSize;
       const end = Math.min(p.qs.length, start + chunkSize);
-      const cnt = end - start;
-      if (cnt <= 0) continue;
+      if (end - start <= 0) continue;
       cards.push(`
         <div class="exam-card">
           <div class="exam-card-tags">
             <span class="tag tag-blue">${p.icon} ${p.name}</span>
-            <span class="tag tag-green">${cnt} câu</span>
+            <span class="tag tag-green">Bài ${i + 1} / ${totalChunks}</span>
           </div>
-          <div class="exam-card-title">${p.name} ĐGNL — Bài ${i + 1} (Câu ${start + 1}–${end})</div>
-          <div class="exam-card-meta">Có đáp án &amp; giải thích chi tiết từng câu, tự lưu câu sai vào Kho Câu Sai.</div>
+          <div class="exam-card-title">${p.name} ĐGNL — Bài luyện số ${i + 1}</div>
+          <div class="exam-card-meta">Có đáp án &amp; giải thích chi tiết, tự gom câu sai vào Kho Câu Sai.</div>
           <div class="exam-card-actions">
             <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="startDgnlSubjectDrill('${p.id}',${start},${end},'duo')">🦉 Học Duolingo</button>
             <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',${start},${end},'exam')">⏱️ Bấm giờ</button>
@@ -1628,8 +1721,8 @@ function renderDgnlHub() {
     }
     bodyHtml = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-        <h3 style="font-size:19px;font-weight:900;">${p.icon} ${p.name} (${p.qs.length} câu • ${cards.length} bài)</h3>
-        <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',-1,30,'exam')">🎲 Bốc ngẫu nhiên 30 câu</button>
+        <h3 style="font-size:19px;font-weight:900;">${p.icon} ${p.name} — ${cards.length} bài luyện</h3>
+        <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',-1,30,'exam')">🎲 Bốc bài ngẫu nhiên</button>
       </div>
       <div class="exam-grid-3">${cards.join('')}</div>`;
   }
@@ -1638,12 +1731,12 @@ function renderDgnlHub() {
     <div class="hub-banner" style="background:linear-gradient(135deg,#4F46E5,#9333EA);margin-bottom:18px;">
       <div>
         <div class="hub-kicker">Khu riêng biệt • Chuẩn ĐHQG TP.HCM (V-ACT) &amp; ĐHQG Hà Nội (HSA)</div>
-        <h1 class="hub-title">🧠 Đánh Giá Năng Lực (${totalQs.toLocaleString('vi-VN')} câu)</h1>
+        <h1 class="hub-title">🧠 Đánh Giá Năng Lực (${allExams.length} đề thi • ${totalLessons} bài luyện)</h1>
         <p class="hub-desc">Chia rõ 10 phân môn: Tiếng Việt • Tiếng Anh • Toán học • Logic • Lý • Hóa • Sinh • Sử • Địa • Kinh tế &amp; Pháp luật.</p>
       </div>
       <div class="hub-banner-right">
-        <button class="duo-btn duo-btn-white duo-btn-sm" onclick="startDgnlFullVactExam(40,40)">⚡ Thi nhanh 40 câu (40p)</button>
-        <button class="duo-btn duo-btn-gold duo-btn-sm" onclick="startDgnlFullVactExam(120,120)">🏆 Đề chuẩn V-ACT 120 câu (120p)</button>
+        <button class="duo-btn duo-btn-white duo-btn-sm" onclick="setDgnlSubTab('exams')">📄 Kho ${allExams.length} Đề V-ACT / HSA</button>
+        <button class="duo-btn duo-btn-gold duo-btn-sm" onclick="startDgnlFullVactExam(120,120)">🏆 Đề ngẫu nhiên V-ACT (120p)</button>
       </div>
     </div>
     ${tabsHtml}
