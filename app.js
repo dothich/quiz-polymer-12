@@ -82,6 +82,9 @@ function spawnFloatText(text, x = window.innerWidth / 2, y = window.innerHeight 
 let formulaFlashcardMode = false;
 let flashcardIdx = 0;
 let flashcardList = [];
+let authModalMode = 'register'; // 'register' | 'login'
+let leagueMode = 'friends';     // 'friends' | 'bots'
+let leagueSort = 'weekly';      // 'weekly' | 'total' | 'lessons' | 'exams' | 'streak'
 const Store = {
   getHistory: () => JSON.parse(localStorage.getItem('ont12_history') || '[]'),
   addHistory(entry) {
@@ -482,22 +485,30 @@ function updateAllHUD() {
     }
   }
 
-  // Right Rail: League Mini Card
+  // Right Rail: League & Cloud Account Mini Card
   const lgCard = document.getElementById('hudLeagueCard');
   if (lgCard) {
+    const logged = window.DuoCloud && DuoCloud.isLoggedIn();
+    const u = logged ? DuoCloud.getUser() : null;
     const board = DuoState.getLeagueBoard();
-    lgCard.innerHTML = `
+    lgCard.innerHTML = logged ? `
       <div class="duo-side-head">
-        <h3>${board.league.name}</h3>
-        <button class="duo-side-link" onclick="switchTab('league')">XEM GIẢI</button>
+        <h3>🏆 Bảng Xếp Hạng Thật</h3>
+        <button class="duo-side-link" onclick="switchTab('league')">XEM TOP</button>
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div style="width:46px;height:46px;border-radius:14px;background:${board.league.bg};color:${board.league.color};display:grid;place-items:center;font-size:24px;flex-shrink:0;">🏆</div>
-        <div>
-          <div style="font-weight:900;font-size:14.5px;color:var(--text-strong);">Hạng #${board.userRank} tuần này</div>
-          <div style="font-size:12.5px;color:var(--text-muted);font-weight:700;">${s.weeklyXp} XP tuần • Top 5 thăng hạng</div>
+        <div style="width:44px;height:44px;border-radius:14px;background:var(--duo-green-soft);color:var(--duo-green-dark);display:grid;place-items:center;font-size:20px;font-weight:900;flex-shrink:0;">${(u.displayName || 'B')[0].toUpperCase()}</div>
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:900;font-size:14.5px;color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.displayName}</div>
+          <div style="font-size:12px;color:var(--duo-green-dark);font-weight:800;">@${u.username} • ${u.className} • ☁️ Đã lưu</div>
         </div>
-      </div>`;
+      </div>` : `
+      <div class="duo-side-head">
+        <h3>👤 Tạo tài khoản đua Top</h3>
+        <button class="duo-side-link" onclick="openAuthModal('login')">ĐĂNG NHẬP</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);font-weight:700;margin-bottom:10px;">Lưu tự động XP, Streak &amp; xem ai học nhiều hơn ai trong nhóm bạn!</p>
+      <button class="duo-btn duo-btn-green duo-btn-sm" style="width:100%;" onclick="openAuthModal('register')">✨ Tạo tài khoản miễn phí</button>`;
   }
 
   // Right Rail: Daily Quests Mini Card
@@ -574,6 +585,7 @@ function claimQuestUI(qid) {
     launchConfetti();
     showToast(`🎉 Nhận thành công +${reward} Đá quý!`);
     updateAllHUD();
+    if (window.DuoCloud) DuoCloud.syncNow(400);
     if (activeTab === 'quests') renderQuestsView();
   }
 }
@@ -1153,6 +1165,7 @@ function finishDuoLesson() {
 
   setScreen('complete');
   updateAllHUD();
+  if (window.DuoCloud) DuoCloud.syncNow(300);
   if (res.shouldCelebrateStreak) {
     setTimeout(() => showStreakCelebration(), 700);
   }
@@ -1590,42 +1603,120 @@ function renderQuestsView() {
     </div>`;
 }
 
-// ==================== TAB 5: 10-TIER WEEKLY LEAGUE ====================
-function renderLeagueView() {
+// ==================== TAB 5: LIVE FRIEND LEADERBOARD & 10-TIER LEAGUE ====================
+async function renderLeagueView() {
   const wrap = document.getElementById('leagueWrap');
   if (!wrap) return;
-  const board = DuoState.getLeagueBoard();
   const s = DuoState.get();
+  const logged = window.DuoCloud && DuoCloud.isLoggedIn();
+  const me = logged ? DuoCloud.getUser() : null;
+
+  const modeTabsHtml = `
+    <div style="display:flex;justify-content:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="duo-btn duo-btn-sm ${leagueMode === 'friends' ? 'duo-btn-green' : 'duo-btn-ghost'}" onclick="setLeagueMode('friends')">🌍 Bảng Xếp Hạng Bạn Bè (Thật)</button>
+      <button class="duo-btn duo-btn-sm ${leagueMode === 'bots' ? 'duo-btn-blue' : 'duo-btn-ghost'}" onclick="setLeagueMode('bots')">🏆 Giải Đấu 10 Hạng</button>
+    </div>`;
+
+  if (leagueMode === 'bots') {
+    const board = DuoState.getLeagueBoard();
+    wrap.innerHTML = `
+      <div class="duo-card" style="text-align:center;">
+        ${modeTabsHtml}
+        <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+          ${DuoState.LEAGUES.map(lg => `
+            <span style="padding:5px 10px;border-radius:10px;font-size:11.5px;font-weight:900;background:${lg.id === board.league.id ? lg.color : 'var(--surface-soft)'};color:${lg.id === board.league.id ? '#fff' : 'var(--text-muted)'};opacity:${lg.id <= board.league.id ? 1 : .45};">
+              ${lg.id === board.league.id ? '🏆 ' : ''}${lg.name.replace('Giải ', '')}
+            </span>`).join('')}
+        </div>
+        <h2 style="font-size:26px;font-weight:900;color:${board.league.color};">${board.league.name}</h2>
+        <p style="font-size:13.5px;color:var(--text-muted);font-weight:700;margin-top:4px;">Top 5 thăng hạng tuần này • Tổng XP của bạn: <strong>${s.xp} XP</strong></p>
+      </div>
+      <div class="duo-card" style="padding:10px 14px;">
+        ${board.rows.map((r, i) => {
+          const rank = i + 1;
+          const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+          const zoneSep = rank === 5 ? `<div class="league-zone-sep">▲ KHU VỰC THĂNG HẠNG (TOP 5) ▲</div>` : '';
+          return `
+            <div class="league-row ${r.isUser ? 'is-user' : ''}">
+              <div class="league-rank" style="color:${rank <= 3 ? 'var(--duo-orange)' : 'var(--text-muted)'};">${medal}</div>
+              <div class="league-avatar" style="background:${r.isUser ? 'var(--duo-green-soft)' : 'var(--surface-soft)'};color:var(--text-strong);">${r.avatar}</div>
+              <div class="league-name">${r.name}</div>
+              <div class="league-xp">${r.xp} XP</div>
+            </div>${zoneSep}`;
+        }).join('')}
+      </div>`;
+    return;
+  }
+
+  // Live Real Friend Leaderboard from Cloudflare D1!
+  const sorts = [
+    { id: 'weekly', label: '⚡ XP Tuần này' },
+    { id: 'total', label: '🌟 Tổng XP' },
+    { id: 'lessons', label: '📚 Bài đã học' },
+    { id: 'exams', label: '📝 Đề đã làm' },
+    { id: 'streak', label: '🔥 Chuỗi Streak' }
+  ];
 
   wrap.innerHTML = `
     <div class="duo-card" style="text-align:center;">
-      <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
-        ${DuoState.LEAGUES.map(lg => `
-          <span style="padding:5px 10px;border-radius:10px;font-size:11.5px;font-weight:900;background:${lg.id === board.league.id ? lg.color : 'var(--surface-soft)'};color:${lg.id === board.league.id ? '#fff' : 'var(--text-muted)'};opacity:${lg.id <= board.league.id ? 1 : .45};">
-            ${lg.id === board.league.id ? '🏆 ' : ''}${lg.name.replace('Giải ', '')}
-          </span>`).join('')}
+      ${modeTabsHtml}
+      <h2 style="font-size:24px;font-weight:900;color:var(--text-strong);">🌍 Bảng Xếp Hạng Học Tập Trực Tuyến</h2>
+      <p style="font-size:13.5px;color:var(--text-muted);font-weight:700;margin-top:4px;">Xem ai học chăm hơn ai theo thời gian thực — cập nhật tự động sau mỗi bài học &amp; đề thi!</p>
+      <div class="lb-sort-bar">
+        ${sorts.map(st => `<button class="duo-btn duo-btn-sm ${leagueSort === st.id ? 'duo-btn-blue' : 'duo-btn-ghost'}" onclick="setLeagueSort('${st.id}')">${st.label}</button>`).join('')}
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" onclick="renderLeagueView()">🔄 Làm mới</button>
       </div>
-      <h2 style="font-family:var(--font-head);font-size:26px;font-weight:900;color:${board.league.color};">${board.league.name}</h2>
-      <p style="font-size:13.5px;color:var(--text-muted);font-weight:700;margin-top:4px;">
-        Top 5 thăng hạng tuần này • Tổng XP của bạn: <strong>${s.xp} XP</strong>${board.nextLeague ? ` (Cần ${board.nextLeague.minXp} XP lên ${board.nextLeague.name})` : ' (Hạng cao nhất!)'}
-      </p>
+      ${!logged ? `<div style="margin-top:14px;padding:12px;border-radius:14px;background:var(--duo-green-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;text-align:left;">
+        <span style="font-size:13px;font-weight:800;color:var(--duo-green-dark);">Bạn chưa đăng nhập! Tạo tài khoản trong 10 giây để lên bảng xếp hạng cùng bạn bè.</span>
+        <button class="duo-btn duo-btn-green duo-btn-sm" onclick="openAuthModal('register')">Tạo tài khoản ngay</button>
+      </div>` : ''}
     </div>
+    <div class="duo-card" id="liveLbList" style="padding:14px;text-align:center;color:var(--text-muted);font-weight:700;">⏳ Đang tải bảng xếp hạng trực tuyến...</div>`;
 
-    <div class="duo-card" style="padding:10px 14px;">
-      ${board.rows.map((r, i) => {
-        const rank = i + 1;
-        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
-        const zoneSep = rank === 5 ? `<div class="league-zone-sep">▲ KHU VỰC THĂNG HẠNG (TOP 5) ▲</div>` : '';
-        return `
-          <div class="league-row ${r.isUser ? 'is-user' : ''}">
-            <div class="league-rank" style="color:${rank <= 3 ? 'var(--duo-orange)' : 'var(--text-muted)'};">${medal}</div>
-            <div class="league-avatar" style="background:${r.isUser ? 'var(--duo-green-soft)' : 'var(--surface-soft)'};">${r.avatar}</div>
-            <div class="league-name">${r.name}</div>
-            <div class="league-xp">${r.xp} XP</div>
-          </div>${zoneSep}`;
-      }).join('')}
+  const res = await DuoCloud.fetchLeaderboard(leagueSort);
+  const box = document.getElementById('liveLbList');
+  if (!box) return;
+  if (!res.ok || !res.users || !res.users.length) {
+    box.innerHTML = `<div style="padding:22px;">
+      <div style="font-size:36px;margin-bottom:8px;">🏆</div>
+      <div style="font-weight:900;font-size:16px;color:var(--text-strong);">Chưa có ai trên bảng xếp hạng!</div>
+      <p style="font-size:13.5px;margin:6px 0 14px;">Hãy là người đầu tiên tạo tài khoản để giữ ngôi Top 1 nhé!</p>
+      <button class="duo-btn duo-btn-green duo-btn-sm" onclick="openAuthModal('register')">✨ Đăng ký Top 1 ngay</button>
     </div>`;
+    return;
+  }
+
+  const metricText = u => {
+    if (leagueSort === 'total') return `${u.xp} XP`;
+    if (leagueSort === 'lessons') return `${u.lessonsDone} bài`;
+    if (leagueSort === 'exams') return `${u.examsDone} đề`;
+    if (leagueSort === 'streak') return `🔥 ${u.streak} ngày`;
+    return `${u.weeklyXp} XP tuần`;
+  };
+
+  box.style.textAlign = 'left';
+  box.innerHTML = `<div style="font-size:12px;font-weight:800;color:var(--text-muted);padding:4px 10px 10px;">Tổng cộng ${res.totalUsers} học sinh đã tham gia đua Top</div>` +
+    res.users.map((u, i) => {
+      const rank = i + 1;
+      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+      const isMe = me && me.username === u.username;
+      return `
+        <div class="league-row ${isMe ? 'is-user' : ''}">
+          <div class="league-rank" style="color:${rank <= 3 ? 'var(--duo-orange)' : 'var(--text-muted)'};">${medal}</div>
+          <div class="league-avatar" style="background:${isMe ? 'var(--duo-green)' : 'var(--duo-blue)'};">${(u.displayName || u.username)[0].toUpperCase()}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="league-name">${u.displayName}${isMe ? ' (Bạn)' : ''}</div>
+            <div class="lb-sub-meta">@${u.username} • ${u.className} • ${u.lessonsDone} bài • ${u.examsDone} đề • 🔥${u.streak}</div>
+          </div>
+          <div class="league-xp" style="color:${isMe ? 'var(--duo-green-dark)' : 'var(--duo-blue-dark)'};">${metricText(u)}</div>
+        </div>`;
+    }).join('');
 }
+
+function setLeagueMode(m) { leagueMode = m; DuoSound.pop(); renderLeagueView(); }
+window.setLeagueMode = setLeagueMode;
+function setLeagueSort(st) { leagueSort = st; DuoSound.pop(); renderLeagueView(); }
+window.setLeagueSort = setLeagueSort;
 
 // ==================== TAB 6: GEM SHOP & MASCOT WARDROBE ====================
 function renderShopView() {
@@ -1678,6 +1769,7 @@ function buyShopItemUI(itemId) {
     showToast(`⚠️ ${res.msg}`);
   }
   updateAllHUD();
+  if (window.DuoCloud) DuoCloud.syncNow(400);
   renderShopView();
 }
 window.buyShopItemUI = buyShopItemUI;
@@ -1716,9 +1808,20 @@ function renderProfileView() {
       <div style="display:flex;align-items:center;gap:16px;">
         <div>${DuoMascot.render('idle', 96, s.equippedAcc)}</div>
         <div>
-          <h2 style="font-family:var(--font-head);font-size:24px;font-weight:900;">${s.displayName || 'HenryTheNormie'}</h2>
-          <div style="font-size:13.5px;color:var(--text-muted);font-weight:700;margin-top:3px;">Học sinh Lớp 12 • ${DuoState.getLeagueBoard().league.name}</div>
-          <button class="duo-btn duo-btn-ghost duo-btn-sm" style="margin-top:8px;" onclick="editProfileName()">✏️ Đổi tên hiển thị</button>
+          <h2 style="font-size:24px;font-weight:900;">${(window.DuoCloud && DuoCloud.isLoggedIn() ? DuoCloud.getUser().displayName : s.displayName) || 'HenryTheNormie'}</h2>
+          <div style="font-size:13.5px;color:var(--text-muted);font-weight:700;margin-top:3px;">
+            ${window.DuoCloud && DuoCloud.isLoggedIn()
+              ? `@${DuoCloud.getUser().username} • ${DuoCloud.getUser().className} • ☁️ Tự động đăng nhập đang bật`
+              : `Chế độ khách • Chưa kết nối tài khoản đám mây`}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            ${window.DuoCloud && DuoCloud.isLoggedIn()
+              ? `<button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="editProfileName()">✏️ Đổi tên</button>
+                 <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="manualCloudSync()">☁️ Đồng bộ ngay</button>
+                 <button class="duo-btn duo-btn-ghost duo-btn-sm" style="color:var(--duo-red);" onclick="logoutCloudUI()">🚪 Đăng xuất</button>`
+              : `<button class="duo-btn duo-btn-green duo-btn-sm" onclick="openAuthModal('register')">✨ Tạo tài khoản</button>
+                 <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="openAuthModal('login')">🔑 Đăng nhập</button>`}
+          </div>
         </div>
       </div>
     </div>
@@ -1782,6 +1885,7 @@ function editProfileName() {
   if (next && next.trim()) {
     s.displayName = next.trim().slice(0, 28);
     DuoState.save(s);
+    if (window.DuoCloud) DuoCloud.syncNow(200);
     updateAllHUD();
     renderProfileView();
     showToast('Đã cập nhật tên hiển thị!');
@@ -2120,8 +2224,102 @@ function submitQuiz() {
   if (parseFloat(score) >= 8) launchConfetti();
   renderQuiz();
   updateAllHUD();
+  if (window.DuoCloud) DuoCloud.syncNow(300);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+// ==================== AUTH MODAL (REGISTER / LOGIN / AUTO-LOGIN) ====================
+function openAuthModal(mode = 'register') {
+  authModalMode = mode;
+  renderAuthModalBody();
+  openModal('authModal');
+}
+window.openAuthModal = openAuthModal;
+
+function renderAuthModalBody(errMsg = '') {
+  const body = document.getElementById('authModalBody');
+  if (!body) return;
+  const isReg = authModalMode === 'register';
+  body.innerHTML = `
+    <div class="auth-tabs">
+      <button class="duo-btn duo-btn-sm ${isReg ? 'duo-btn-green' : 'duo-btn-ghost'}" onclick="openAuthModal('register')">✨ Tạo tài khoản</button>
+      <button class="duo-btn duo-btn-sm ${!isReg ? 'duo-btn-blue' : 'duo-btn-ghost'}" onclick="openAuthModal('login')">🔑 Đăng nhập</button>
+    </div>
+    ${errMsg ? `<div class="auth-err">⚠️ ${errMsg}</div>` : ''}
+    <form class="auth-form" id="duoAuthForm">
+      <div class="auth-field">
+        <label>Tên đăng nhập (viết liền không dấu, VD: minhanh12a1)</label>
+        <input type="text" id="authUser" class="auth-inp" required minlength="3" maxlength="24" placeholder="nhap_ten_dang_nhap" autocomplete="username" />
+      </div>
+      <div class="auth-field">
+        <label>Mật khẩu (tối thiểu 4 ký tự)</label>
+        <input type="password" id="authPass" class="auth-inp" required minlength="4" maxlength="72" placeholder="••••••••" autocomplete="${isReg ? 'new-password' : 'current-password'}" />
+      </div>
+      ${isReg ? `
+        <div class="auth-field">
+          <label>Tên hiển thị trên Bảng xếp hạng</label>
+          <input type="text" id="authDisplay" class="auth-inp" maxlength="32" value="${(DuoState.get().displayName || '').replace(/"/g, '&quot;')}" placeholder="VD: Nguyễn Minh Anh" />
+        </div>
+        <div class="auth-field">
+          <label>Lớp / Trường (không bắt buộc)</label>
+          <input type="text" id="authClass" class="auth-inp" maxlength="24" placeholder="VD: 12A1 • THPT Nguyễn Trãi" />
+        </div>` : ''}
+      <div style="font-size:12px;color:var(--text-muted);font-weight:700;">🔒 Trình duyệt sẽ <strong>tự động đăng nhập</strong> trong 90 ngày cho các lần mở web tiếp theo.</div>
+      <button type="submit" id="btnAuthSubmit" class="duo-btn ${isReg ? 'duo-btn-green' : 'duo-btn-blue'}" style="width:100%;">
+        ${isReg ? 'TẠO TÀI KHOẢN &amp; LƯU TIẾN ĐỘ' : 'ĐĂNG NHẬP NGAY'}
+      </button>
+    </form>`;
+
+  document.getElementById('duoAuthForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('btnAuthSubmit');
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang xử lý...';
+    const username = document.getElementById('authUser').value.trim();
+    const password = document.getElementById('authPass').value;
+    try {
+      let res;
+      if (isReg) {
+        const displayName = document.getElementById('authDisplay').value.trim() || username;
+        const className = document.getElementById('authClass').value.trim() || 'Lớp 12';
+        res = await DuoCloud.register({ username, password, displayName, className });
+      } else {
+        res = await DuoCloud.login({ username, password });
+      }
+      if (!res.ok) {
+        DuoSound.wrong();
+        renderAuthModalBody(res.error || 'Có lỗi xảy ra, vui lòng thử lại!');
+        return;
+      }
+      DuoSound.fanfare();
+      closeModal('authModal');
+      showToast(isReg ? `🎉 Tạo tài khoản thành công! Chào mừng ${res.user.displayName}!` : `👋 Chào mừng trở lại, ${res.user.displayName}!`);
+      updateAllHUD();
+      if (activeTab === 'league') renderLeagueView();
+      else if (activeTab === 'profile') renderProfileView();
+    } catch {
+      renderAuthModalBody('Không kết nối được máy chủ. Vui lòng kiểm tra mạng!');
+    }
+  });
+}
+
+async function logoutCloudUI() {
+  if (!confirm('Đăng xuất khỏi tài khoản trên máy này?')) return;
+  await DuoCloud.logout();
+  DuoSound.pop();
+  showToast('Đã đăng xuất.');
+  updateAllHUD();
+  if (activeTab === 'profile') renderProfileView();
+  if (activeTab === 'league') renderLeagueView();
+}
+window.logoutCloudUI = logoutCloudUI;
+
+function manualCloudSync() {
+  if (window.DuoCloud) DuoCloud.syncNow(50);
+  DuoSound.pop();
+  showToast('☁️ Đã đồng bộ tiến độ lên Bảng xếp hạng!');
+}
+window.manualCloudSync = manualCloudSync;
 
 // ==================== MODALS: FORMULAS & HEARTS ====================
 function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
@@ -2364,7 +2562,7 @@ document.getElementById('mProvince').addEventListener('change', e => { hubState.
 
 // Modals
 document.querySelectorAll('#formulaModalTabs button').forEach(b => b.addEventListener('click', () => openFormulasModal(b.dataset.fsub)));
-['formulaModal', 'heartsModal', 'streakModal'].forEach(id => {
+['formulaModal', 'heartsModal', 'streakModal', 'authModal'].forEach(id => {
   document.getElementById(id)?.addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
 });
 
@@ -2388,7 +2586,16 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// ==================== BOOTSTRAP ====================
+// ==================== BOOTSTRAP & AUTO-LOGIN ====================
 const savedTheme = localStorage.getItem('ont12_theme') || 'light';
 document.documentElement.setAttribute('data-theme', savedTheme);
 switchTab('learn');
+if (window.DuoCloud) {
+  DuoCloud.autoLogin().then(user => {
+    if (user) {
+      updateAllHUD();
+      if (activeTab === 'league') renderLeagueView();
+      if (activeTab === 'profile') renderProfileView();
+    }
+  });
+}

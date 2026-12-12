@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <canvas id="confettiCanvas"></canvas>
@@ -392,6 +392,17 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 4: TÀI KHOẢN (ĐĂNG NHẬP / ĐĂNG KÝ) ==================== -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 style="font-size:17px;font-weight:900;">👤 Tài Khoản ÔnThiLớp12</h3>
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" onclick="closeModal('authModal')">Đóng</button>
+      </div>
+      <div class="modal-body" id="authModalBody"></div>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -416,7 +427,8 @@
   <script src="js/duo-sound.js"></script>
   <script src="js/duo-mascot.js"></script>
   <script src="js/duo-state.js"></script>
-  <script src="js/duo-paths.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="js/duo-cloud.js?v=6"></script>
+  <script src="js/duo-paths.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

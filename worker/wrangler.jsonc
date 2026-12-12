@@ -1,0 +1,18 @@
+{
+  "name": "onthi12-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-12",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "onthi12-db",
+      "database_id": "ca8c8fb0-ac47-4c13-a889-593c63f2f242"
+    }
+  ]
+}
