@@ -87,6 +87,9 @@ let leagueMode = 'friends';     // 'friends' | 'bots'
 let leagueSort = 'weekly';      // 'weekly' | 'total' | 'lessons' | 'exams' | 'streak'
 let dgnlSubTab = 'overview';    // 'overview' | 'exams' | 'vietnamese' | ...
 let dgnlExamFilter = 'all';     // 'all' | 'vact' | 'hsa'
+let deferredInstallPrompt = null;
+let lastChallengePayload = null;
+let lastExamChallengePayload = null;
 const Store = {
   getHistory: () => JSON.parse(localStorage.getItem('ont12_history') || '[]'),
   addHistory(entry) {
@@ -470,6 +473,31 @@ function updateAllHUD() {
     }
   }
 
+  // Right Rail: Dual Exam Countdown Card (THPT QG 2027 & V-ACT Đợt 1)
+  const cdCard = document.getElementById('hudCountdownCard');
+  if (cdCard) {
+    const cfgDates = getCountdownDates();
+    const dThpt = daysUntil(cfgDates.thpt);
+    const dVact = daysUntil(cfgDates.vact);
+    cdCard.innerHTML = `
+      <div class="duo-side-head">
+        <h3>⏳ Đếm Ngược Kỳ Thi</h3>
+        <button class="duo-side-link" onclick="editCountdownDates()">ĐỔI NGÀY</button>
+      </div>
+      <div class="cd-grid">
+        <div class="cd-tile thpt">
+          <div class="cd-num">${dThpt}</div>
+          <div class="cd-lbl">🎓 THPT QG 2027</div>
+          <div class="cd-date">ngày • ${fmtVnDate(cfgDates.thpt)}</div>
+        </div>
+        <div class="cd-tile vact">
+          <div class="cd-num">${dVact}</div>
+          <div class="cd-lbl">🧠 V-ACT Đợt 1</div>
+          <div class="cd-date">ngày • ${fmtVnDate(cfgDates.vact)}</div>
+        </div>
+      </div>`;
+  }
+
   // Right Rail: Personal Mistakes Bank Card
   const mCard = document.getElementById('hudMistakesCard');
   if (mCard) {
@@ -804,6 +832,7 @@ async function launchPathNode(subKey, unitId, nodeId, isLegendary = false) {
       isMistakeDrill: false,
       isLegendary,
       subjectName: SUBJECT_META[subKey].name,
+      challengeMeta: { k: 'path', sub: subKey, u: unitId, n: nodeId, t: node.label },
       pages,
       questions
     });
@@ -853,7 +882,7 @@ function startHeartPractice() {
 window.startHeartPractice = startHeartPractice;
 
 // ==================== FULL-SCREEN DUOLINGO LESSON ENGINE ====================
-function startDuoLesson({ nodeId, title, kicker, baseXp, isHeartPractice, isMistakeDrill = false, isLegendary = false, subjectName = 'Lớp 12', pages, questions }) {
+function startDuoLesson({ nodeId, title, kicker, baseXp, isHeartPractice, isMistakeDrill = false, isLegendary = false, subjectName = 'Lớp 12', challengeMeta = null, pages, questions }) {
   duoLesson.active = true;
   duoLesson.nodeId = nodeId;
   duoLesson.title = title;
@@ -864,6 +893,8 @@ function startDuoLesson({ nodeId, title, kicker, baseXp, isHeartPractice, isMist
   duoLesson.isLegendary = !!isLegendary;
   duoLesson.legendaryWrongs = 0;
   duoLesson.subjectName = subjectName;
+  duoLesson.challengeMeta = challengeMeta;
+  duoLesson.startedAt = Date.now();
   duoLesson.pages = pages || null;
   duoLesson.queue = questions.map(q => ({ ...q }));
   duoLesson.wrongQueue = [];
@@ -1166,10 +1197,23 @@ function finishDuoLesson() {
   document.getElementById('completeAcc').textContent = `${acc}%`;
   document.getElementById('completeGems').textContent = `+${bonusGems} 💎`;
 
+  const elapsedSec = Math.max(1, Math.round((Date.now() - (duoLesson.startedAt || Date.now())) / 1000));
+  const myName = (window.DuoCloud && DuoCloud.isLoggedIn() ? DuoCloud.getUser().displayName : st.displayName) || 'HenryTheNormie';
+  const btnCh = document.getElementById('btnCompleteChallenge');
+  if (duoLesson.challengeMeta) {
+    lastChallengePayload = { ...duoLesson.challengeMeta, from: myName, metric: 'acc', val: acc, sec: elapsedSec };
+    if (btnCh) btnCh.classList.remove('hidden');
+  } else {
+    lastChallengePayload = null;
+    if (btnCh) btnCh.classList.add('hidden');
+  }
+
   setScreen('complete');
   updateAllHUD();
   if (window.DuoCloud) DuoCloud.syncNow(300);
-  if (res.shouldCelebrateStreak) {
+  if (window.DuoChallenge && DuoChallenge.hasActive()) {
+    setTimeout(() => DuoChallenge.checkAndShowComparison({ val: acc, sec: elapsedSec }), 450);
+  } else if (res.shouldCelebrateStreak) {
     setTimeout(() => showStreakCelebration(), 700);
   }
 }
@@ -1601,6 +1645,7 @@ function startDgnlFixedExam(examId) {
   }
   launchInteractiveQuiz({
     id: ex.id, title: ex.title, type: 'dgnl-mock', timeLimit: ex.tl,
+    challengeMeta: { k: 'dgnl_fixed', id: ex.id, t: ex.title },
     questions: qs, subject: `ĐGNL • ${ex.badge}`
   });
 }
@@ -1761,6 +1806,7 @@ function startDgnlSubjectDrill(subId, start, end, mode) {
       baseXp: 35,
       isHeartPractice: false,
       subjectName: `ĐGNL ${p.name}`,
+      challengeMeta: { k: 'dgnl_sub', sub: subId, s: start, e: end, m: 'duo', t: `ĐGNL ${p.name}` },
       questions: qs
     });
   } else {
@@ -1768,6 +1814,7 @@ function startDgnlSubjectDrill(subId, start, end, mode) {
       id: `dgnl-${subId}-${start < 0 ? 'rand' : start}`,
       title: `ĐGNL ${p.name} (${qs.length} câu)`,
       type: 'dgnl-mock', timeLimit: Math.max(15, qs.length),
+      challengeMeta: start >= 0 ? { k: 'dgnl_sub', sub: subId, s: start, e: end, m: 'exam', t: `ĐGNL ${p.name}` } : null,
       questions: qs, subject: `ĐGNL • ${p.name}`
     });
   }
@@ -2102,6 +2149,11 @@ function renderProfileView() {
     </div>
 
     <div class="duo-card">
+      <h3 style="font-size:18px;font-weight:900;margin-bottom:6px;">🟩 Bản Đồ Nhiệt Chăm Chỉ (90 Ngày Gần Nhất)</h3>
+      ${renderHeatmap90Html(s.weekLog || {})}
+    </div>
+
+    <div class="duo-card">
       <h3 style="font-size:18px;font-weight:900;margin-bottom:12px;">🏅 Tủ Huy Hiệu Thành Tích</h3>
       <div class="ach-grid">
         ${DuoState.getAchievements(Store.getStreak(), doneCount).map(a => {
@@ -2199,6 +2251,7 @@ async function openInteractiveExam(subKey, examId) {
       curriculum: data.curriculum || '2018',
       timeLimit: data.timeLimit || cfg.defaultTl,
       pages: data.pages || null,
+      challengeMeta: { k: 'exam', sub: subKey, id: data.id, t: data.title },
       questions: data.questions.map(q => ({ ...q })),
       subject: cfg.name
     });
@@ -2490,10 +2543,146 @@ function submitQuiz() {
 
   DuoSound.fanfare();
   if (parseFloat(score) >= 8) launchConfetti();
+
+  const myName = (window.DuoCloud && DuoCloud.isLoggedIn() ? DuoCloud.getUser().displayName : DuoState.get().displayName) || 'HenryTheNormie';
+  const btnExCh = document.getElementById('btnExamChallenge');
+  if (quizState.exam.challengeMeta) {
+    lastExamChallengePayload = { ...quizState.exam.challengeMeta, from: myName, metric: 'score', val: score, sec: quizState.seconds };
+    if (btnExCh) btnExCh.classList.remove('hidden');
+  } else {
+    lastExamChallengePayload = null;
+    if (btnExCh) btnExCh.classList.add('hidden');
+  }
+
   renderQuiz();
   updateAllHUD();
   if (window.DuoCloud) DuoCloud.syncNow(300);
+  if (window.DuoChallenge && DuoChallenge.hasActive()) {
+    setTimeout(() => DuoChallenge.checkAndShowComparison({ val: score, sec: quizState.seconds }), 500);
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== COUNTDOWN, 90-DAY HEATMAP & PWA INSTALL ====================
+function getCountdownDates() {
+  const def = { thpt: '2027-06-24', vact: '2027-03-28' };
+  try {
+    const saved = JSON.parse(localStorage.getItem('ont12_countdowns') || 'null');
+    if (saved && saved.thpt && saved.vact) return saved;
+  } catch {}
+  return def;
+}
+
+function daysUntil(isoDate) {
+  const target = new Date(isoDate + 'T07:30:00+07:00').getTime();
+  const diff = Math.ceil((target - Date.now()) / 86400000);
+  return Math.max(0, diff);
+}
+
+function fmtVnDate(isoDate) {
+  const [y, m, d] = String(isoDate || '').split('-');
+  return d && m && y ? `${d}/${m}/${y}` : isoDate;
+}
+
+function editCountdownDates() {
+  const cur = getCountdownDates();
+  const nextThpt = prompt('Nhập ngày thi THPT QG 2027 (YYYY-MM-DD):', cur.thpt);
+  if (!nextThpt || !/^\d{4}-\d{2}-\d{2}$/.test(nextThpt.trim())) return;
+  const nextVact = prompt('Nhập ngày thi V-ACT Đợt 1 (YYYY-MM-DD):', cur.vact);
+  if (!nextVact || !/^\d{4}-\d{2}-\d{2}$/.test(nextVact.trim())) return;
+  localStorage.setItem('ont12_countdowns', JSON.stringify({ thpt: nextThpt.trim(), vact: nextVact.trim() }));
+  DuoSound.pop();
+  updateAllHUD();
+  showToast('⏳ Đã cập nhật ngày đếm ngược kỳ thi!');
+}
+window.editCountdownDates = editCountdownDates;
+
+function renderHeatmap90Html(weekLog) {
+  const cells = [];
+  let activeDays = 0;
+  let total90Xp = 0;
+  const today = new Date();
+  for (let i = 90; i >= 0; i--) {
+    const d = new Date(today.getTime() - i * 86400000);
+    const key = d.toISOString().slice(0, 10);
+    const xp = Number(weekLog[key] || 0);
+    if (xp > 0) { activeDays++; total90Xp += xp; }
+    const lvl = xp >= 150 ? 'l4' : xp >= 80 ? 'l3' : xp >= 30 ? 'l2' : xp > 0 ? 'l1' : '';
+    const dStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    cells.push(`<div class="hm-cell ${lvl}" title="${dStr}: ${xp} XP"></div>`);
+  }
+  return `
+    <p style="font-size:13px;color:var(--text-muted);font-weight:700;margin-bottom:12px;">
+      Đã học <strong style="color:var(--duo-green-dark);">${activeDays} / 91 ngày</strong> gần nhất • Tổng <strong>${total90Xp} XP</strong>
+    </p>
+    <div class="hm-scroll"><div class="hm-grid">${cells.join('')}</div></div>
+    <div class="hm-legend">
+      <span>Ít</span>
+      <span class="hm-cell"></span>
+      <span class="hm-cell l1"></span>
+      <span class="hm-cell l2"></span>
+      <span class="hm-cell l3"></span>
+      <span class="hm-cell l4"></span>
+      <span>Chăm chỉ</span>
+    </div>`;
+}
+
+function openInstallModal() {
+  const body = document.getElementById('installModalBody');
+  if (!body) return;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  body.innerHTML = isStandalone ? `
+    <div style="text-align:center;padding:12px 0;">
+      <div style="font-size:44px;">✅</div>
+      <h3 style="font-size:19px;font-weight:900;margin:8px 0;">Bạn đang dùng phiên bản App ÔnThi12!</h3>
+      <p style="font-size:13.5px;color:var(--text-muted);font-weight:700;">Trọn bộ 1.734 câu Lý thuyết và 2.585 câu ĐGNL đã được lưu sẵn để ôn Offline mọi lúc.</p>
+    </div>` : `
+    <div style="display:grid;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--duo-green-soft);border:2px solid var(--duo-green);">
+        <img src="assets/icon-192.png" alt="ÔnThi12" width="52" height="52" style="border-radius:12px;flex-shrink:0;" />
+        <div>
+          <div style="font-weight:900;font-size:15px;color:var(--duo-green-dark);">ÔnThi12 — App Chuẩn Duolingo</div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--text-strong);">Mở toàn màn hình không thanh địa chỉ • Học Offline ~2 MB!</div>
+        </div>
+      </div>
+      ${deferredInstallPrompt ? `<button class="duo-btn duo-btn-green duo-btn-lg" style="width:100%;" onclick="triggerNativePwaInstall()">📲 CÀI ĐẶT APP 1 CHẠM NGAY</button>` : ''}
+      <div style="padding:12px 14px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);font-size:13px;line-height:1.6;">
+        <div style="font-weight:900;margin-bottom:4px;">📱 Trên iPhone (Safari):</div>
+        <div>1. Bấm nút <strong>Chia sẻ (⬆️)</strong> ở cạnh dưới trình duyệt Safari.</div>
+        <div>2. Cuộn xuống chọn <strong>"Thêm vào Màn hình chính"</strong> → bấm <strong>Thêm</strong>.</div>
+      </div>
+      <div style="padding:12px 14px;border-radius:14px;background:var(--surface-soft);border:2px solid var(--border);font-size:13px;line-height:1.6;">
+        <div style="font-weight:900;margin-bottom:4px;">🤖 Trên Android (Chrome / Edge):</div>
+        <div>1. Bấm dấu <strong>3 chấm (⋮)</strong> góc trên bên phải.</div>
+        <div>2. Chọn <strong>"Cài đặt ứng dụng"</strong> hoặc <strong>"Thêm vào màn hình chính"</strong>.</div>
+      </div>
+    </div>`;
+  openModal('installModal');
+}
+window.openInstallModal = openInstallModal;
+
+async function triggerNativePwaInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const res = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  if (res && res.outcome === 'accepted') {
+    showToast('🎉 Đang cài App ÔnThi12 lên màn hình chính!');
+    closeModal('installModal');
+  }
+}
+window.triggerNativePwaInstall = triggerNativePwaInstall;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
 }
 
 // ==================== AUTH MODAL (REGISTER / LOGIN / AUTO-LOGIN) ====================
@@ -2731,6 +2920,12 @@ document.getElementById('btnCompleteDone').addEventListener('click', () => {
   renderLearnPath();
   updateAllHUD();
 });
+document.getElementById('btnCompleteChallenge')?.addEventListener('click', () => {
+  if (lastChallengePayload && window.DuoChallenge) DuoChallenge.copyChallengeLink(lastChallengePayload);
+});
+document.getElementById('btnExamChallenge')?.addEventListener('click', () => {
+  if (lastExamChallengePayload && window.DuoChallenge) DuoChallenge.copyChallengeLink(lastExamChallengePayload);
+});
 
 // Exam room buttons
 document.getElementById('btnExamExit').addEventListener('click', () => {
@@ -2830,7 +3025,7 @@ document.getElementById('mProvince').addEventListener('change', e => { hubState.
 
 // Modals
 document.querySelectorAll('#formulaModalTabs button').forEach(b => b.addEventListener('click', () => openFormulasModal(b.dataset.fsub)));
-['formulaModal', 'heartsModal', 'streakModal', 'authModal'].forEach(id => {
+['formulaModal', 'heartsModal', 'streakModal', 'authModal', 'challengeModal', 'installModal'].forEach(id => {
   document.getElementById(id)?.addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
 });
 
@@ -2866,4 +3061,8 @@ if (window.DuoCloud) {
       if (activeTab === 'profile') renderProfileView();
     }
   });
+}
+if (window.DuoChallenge) {
+  const incomingCh = DuoChallenge.parseFromUrl();
+  if (incomingCh) setTimeout(() => DuoChallenge.showIncomingCard(incomingCh), 350);
 }

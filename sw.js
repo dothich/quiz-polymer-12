@@ -1,0 +1,103 @@
+// ==================== ÔNTHILỚP12 SERVICE WORKER (PWA OFFLINE ~2MB) ====================
+const CACHE_NAME = 'onthi12-shell-v11';
+const EXAM_CACHE_NAME = 'onthi12-exams-v1';
+
+// Core App Shell + Full 1,734 Theory Questions + Full 2,585 ĐGNL Questions (~2 MB total)
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './js/duo-sound.js',
+  './js/duo-mascot.js',
+  './js/duo-state.js',
+  './js/duo-cloud.js',
+  './js/duo-challenge.js',
+  './js/duo-paths.js',
+  './data.js',
+  './data-tf.js',
+  './data-b13.js',
+  './data-b13-tf.js',
+  './data/math-formulas.js',
+  './data/math-theory.js',
+  './data/physics-formulas.js',
+  './data/physics-theory.js',
+  './data/chem-formulas.js',
+  './data/chem-theory.js',
+  './data/english-formulas.js',
+  './data/english-vocab.js',
+  './data/dgnl-bank.js',
+  './data/dgnl-logic.js',
+  './data/dgnl-subjects.js',
+  './data/mined-theory.js',
+  './data/exams/math-index.js',
+  './data/exams/physics-index.js',
+  './data/exams/chemistry-index.js',
+  './data/exams/english-index.js',
+  './data/exams/dgnl-index.js'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(CORE_ASSETS.map(url => cache.add(url)))
+    ).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys
+          .filter(k => k !== CACHE_NAME && k !== EXAM_CACHE_NAME)
+          .map(k => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Never cache dynamic Cloudflare Worker API calls
+  if (url.hostname.includes('workers.dev')) return;
+
+  // On-demand cache for 688 PDF Exam JSONs & WebP Page-Atlas images
+  if (url.pathname.includes('/data/exams/') || url.pathname.includes('/assets/exams/')) {
+    event.respondWith(
+      caches.open(EXAM_CACHE_NAME).then(async cache => {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        try {
+          const fresh = await fetch(req);
+          if (fresh && fresh.ok) cache.put(req, fresh.clone());
+          return fresh;
+        } catch {
+          return hit || new Response('Offline', { status: 503 });
+        }
+      })
+    );
+    return;
+  }
+
+  // Same-origin App Shell & Theory Data: Stale-While-Revalidate (works 100% offline!)
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async cache => {
+        // Match ignoring query string (?v=...) so offline fallback always hits!
+        const cached = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
+        const netPromise = fetch(req).then(res => {
+          if (res && res.ok) cache.put(req, res.clone());
+          return res;
+        }).catch(() => null);
+        return cached || (await netPromise) || (await cache.match('./index.html'));
+      })
+    );
+  }
+});

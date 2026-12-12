@@ -3,12 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#58CC02" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ÔnThi12" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <title>ÔnThiLớp12 — Học Chuẩn Duolingo • 688 Đề Bộ GD&amp;ĐT (Toán • Lý • Hóa • Anh)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <canvas id="confettiCanvas"></canvas>
@@ -62,6 +68,7 @@
       <div class="duo-sidebar-foot">
         <button class="duo-mini-toggle" id="btnSoundToggle" onclick="toggleSoundUI()" title="Bật/Tắt âm thanh">🔊 Âm thanh</button>
         <button class="duo-mini-toggle" id="btnThemeToggle" onclick="toggleThemeUI()" title="Sáng / Tối">🌙 Giao diện</button>
+        <button class="duo-mini-toggle" id="btnPwaInstall" style="grid-column:1/-1;color:var(--duo-green-dark);border-color:var(--duo-green);" onclick="openInstallModal()">📲 Cài App (Học Offline)</button>
       </div>
     </aside>
 
@@ -194,6 +201,7 @@
       </div>
 
       <div id="boostBanner" class="boost-banner hidden"></div>
+      <div id="hudCountdownCard" class="duo-side-card"></div>
       <div id="hudMistakesCard" class="duo-side-card hidden"></div>
       <div id="hudLeagueCard" class="duo-side-card"></div>
       <div id="hudQuestsCard" class="duo-side-card"></div>
@@ -282,7 +290,8 @@
           <div class="cstat-val" id="completeGems">+15 💎</div>
         </div>
       </div>
-      <div class="complete-actions">
+      <div class="complete-actions" style="gap:10px;flex-wrap:wrap;">
+        <button class="duo-btn duo-btn-gold duo-btn-lg" id="btnCompleteChallenge">⚔️ THÁCH ĐẤU BẠN BÈ</button>
         <button class="duo-btn duo-btn-green duo-btn-lg" id="btnCompleteDone">TIẾP TỤC LỘ TRÌNH</button>
       </div>
     </div>
@@ -322,6 +331,7 @@
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="duo-btn duo-btn-sm duo-btn-gold" id="btnExamChallenge">⚔️ Thách đấu bạn bè</button>
               <button class="duo-btn duo-btn-sm duo-btn-white" id="btnReviewWrong">Dò câu sai</button>
               <button class="duo-btn duo-btn-sm duo-btn-white" id="btnRetryWrong">Làm lại câu sai</button>
               <button class="duo-btn duo-btn-sm duo-btn-gold" id="btnRestart">Làm đề mới</button>
@@ -411,6 +421,28 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 5: THÁCH ĐẤU BẠN BÈ ==================== -->
+  <div id="challengeModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-head">
+        <h3 style="font-size:17px;font-weight:900;">⚔️ Thách Đấu Bạn Bè</h3>
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" onclick="closeModal('challengeModal')">Đóng</button>
+      </div>
+      <div class="modal-body" id="challengeModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: CÀI APP PWA LÊN ĐIỆN THOẠI ==================== -->
+  <div id="installModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-head">
+        <h3 style="font-size:17px;font-weight:900;">📲 Cài App ÔnThi12 &amp; Học Offline</h3>
+        <button class="duo-btn duo-btn-sm duo-btn-ghost" onclick="closeModal('installModal')">Đóng</button>
+      </div>
+      <div class="modal-body" id="installModalBody"></div>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -439,7 +471,8 @@
   <script src="js/duo-mascot.js"></script>
   <script src="js/duo-state.js"></script>
   <script src="js/duo-cloud.js?v=7"></script>
+  <script src="js/duo-challenge.js?v=11"></script>
   <script src="js/duo-paths.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
