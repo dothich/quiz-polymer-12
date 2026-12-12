@@ -9,7 +9,7 @@ window.PHYSICS_FORMULAS = [
       { name: 'Nhiệt lượng thu vào / tỏa ra', latex: "Q = m c \\Delta T = m c (t_2 - t_1)" },
       { name: 'Nhiệt nóng chảy riêng', latex: "Q = \\lambda m \\quad (\\lambda \\text{: J/kg})" },
       { name: 'Nhiệt hóa hơi riêng', latex: "Q = L m \\quad (L \\text{: J/kg})" },
-      { name: 'Phương trình cân bằng nhiệt', latex: "Q_{\\text{tỏa}} = Q_{\\text{thu}} \\Leftrightarrow \\sum m_i c_i (t_i - t_{cb}) = \\sum m_j c_j (t_{cb} - t_j)" },
+      { name: 'Phương trình cân bằng nhiệt', latex: "Q_{\\text{tỏa}} = Q_{\\text{thu}} \\Leftrightarrow m_1 c_1 \\Delta t_1 = m_2 c_2 \\Delta t_2" },
       { name: '[Mở rộng] Hiệu suất & Công suất đun nóng', latex: "H = \\frac{Q_{\\text{có ích}}}{Q_{\\text{toàn phần}}} = \\frac{Q_{\\text{có ích}}}{P\\cdot t}, \\quad P = U I = I^2 R" },
       { name: '[Mở rộng] Công cản & Nhiệt do ma sát / rơi tự do', latex: "Q = H\\cdot m g h \\quad \\text{hoặc} \\quad Q = \\frac{1}{2}m(v_1^2 - v_2^2)" }
     ]
@@ -51,7 +51,7 @@ window.PHYSICS_FORMULAS = [
       { name: 'Cấu tạo & Bán kính hạt nhân', latex: "{}^{A}_{Z}X \\text{ có } Z \\text{ proton, } N = A - Z \\text{ neutron}; \\quad R = R_0 A^{1/3} \\; (R_0 \\approx 1{,}2\\times 10^{-15}\\text{ m})" },
       { name: 'Hệ thức Einstein & Đơn vị khối lượng nguyên tử', latex: "E = mc^2; \\quad 1\\text{ amu } c^2 = 931{,}5\\text{ MeV}" },
       { name: 'Độ hụt khối, Năng lượng liên kết & NLLK riêng', latex: "\\Delta m = Z m_p + (A-Z)m_n - m_X; \\quad E_{lk} = \\Delta m c^2; \\quad E_{lkr} = \\frac{E_{lk}}{A}" },
-      { name: 'Năng lượng phản ứng hạt nhân', latex: "\\Delta E = (m_{\\text{trước}} - m_{\\text{sau}})c^2 = \\sum E_{lk\\text{ sau}} - \\sum E_{lk\\text{ trước}} = \\sum K_{\\text{sau}} - \\sum K_{\\text{trước}}" },
+      { name: 'Năng lượng phản ứng hạt nhân', latex: "\\Delta E = (m_{\\text{trước}} - m_{\\text{sau}})c^2 = \\Delta E_{lk} = \\Delta K" },
       { name: 'Định luật phóng xạ (số hạt & khối lượng)', latex: "N(t) = N_0 2^{-t/T} = N_0 e^{-\\lambda t}, \\quad m(t) = m_0 2^{-t/T}, \\quad \\lambda = \\frac{\\ln 2}{T}" },
       { name: 'Độ phóng xạ', latex: "H(t) = \\lambda N(t) = H_0 2^{-t/T} = H_0 e^{-\\lambda t} \\quad (1\\text{ Ci} = 3{,}7\\times 10^{10}\\text{ Bq})" },
       { name: '[Mở rộng] Số hạt bị phân rã & Tỉ số hạt nhân con / mẹ', latex: "\\Delta N = N_0(1 - 2^{-t/T}); \\quad \\frac{N_{\\text{con}}}{N_{\\text{mẹ}}} = 2^{t/T} - 1; \\quad \\frac{m_{\\text{con}}}{m_{\\text{mẹ}}} = \\frac{A_{\\text{con}}}{A_{\\text{mẹ}}}(2^{t/T}-1)" },

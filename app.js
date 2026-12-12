@@ -85,6 +85,7 @@ let flashcardList = [];
 let authModalMode = 'register'; // 'register' | 'login'
 let leagueMode = 'friends';     // 'friends' | 'bots'
 let leagueSort = 'weekly';      // 'weekly' | 'total' | 'lessons' | 'exams' | 'streak'
+let dgnlSubTab = 'overview';    // 'overview' | 'vietnamese' | 'english' | 'math' | 'logic' | 'physics' | 'chemistry' | 'biology' | 'history' | 'geography' | 'civics'
 const Store = {
   getHistory: () => JSON.parse(localStorage.getItem('ont12_history') || '[]'),
   addHistory(entry) {
@@ -356,7 +357,7 @@ function switchTab(tab) {
   activeTab = tab;
   if (activeScreen !== 'shell') setScreen('shell');
   const map = {
-    learn: 'viewLearn', bank: 'viewBank', special: 'viewSpecial',
+    learn: 'viewLearn', bank: 'viewBank', special: 'viewSpecial', dgnl: 'viewDgnl',
     quests: 'viewQuests', league: 'viewLeague', shop: 'viewShop', profile: 'viewProfile'
   };
   Object.entries(map).forEach(([k, id]) => {
@@ -369,6 +370,7 @@ function switchTab(tab) {
   if (tab === 'learn') renderLearnPath();
   else if (tab === 'bank') renderBankView();
   else if (tab === 'special') renderSpecialHub();
+  else if (tab === 'dgnl') renderDgnlHub();
   else if (tab === 'quests') renderQuestsView();
   else if (tab === 'league') renderLeagueView();
   else if (tab === 'shop') renderShopView();
@@ -1518,14 +1520,164 @@ function startPhysTheoryRandom(mode) {
 window.startPhysTheoryRandom = startPhysTheoryRandom;
 
 function startDgnlMockExam() {
-  const qs = (window.DGNL_BANK || []).flatMap(u => u.mcq.map(q => ({ ...q, qType: 'mcq', uid: 'dg_' + q.id })));
-  if (!qs.length) return;
-  launchInteractiveQuiz({
-    id: 'dgnl-mock-20', title: 'Đề Thi Thử Đánh Giá Năng Lực (HSA & V-ACT • 20 câu)',
-    type: 'dgnl-mock', timeLimit: 30, questions: pickRandom(qs, 20), subject: 'Đánh giá năng lực'
-  });
+  startDgnlFullVactExam(40, 40);
 }
 window.startDgnlMockExam = startDgnlMockExam;
+
+// ==================== TAB 3B: DEDICATED ĐÁNH GIÁ NĂNG LỰC (V-ACT & HSA) HUB ====================
+function getDgnlSubjectPools() {
+  const s = window.DGNL_SUBJECTS_BANK || {};
+  const dg = window.DGNL_BANK || [];
+  const m = window.MINED_THEORY_BANK || {};
+  const tag = (arr, p) => (arr || []).map((q, i) => ({ ...q, qType: q.qType || 'mcq', uid: `${p}_${q.id || i}` }));
+
+  return [
+    { id: 'vietnamese', group: 'Phần 1: Sử dụng Ngôn ngữ', icon: '📖', name: 'Tiếng Việt', color: '#EC4899', qs: [...tag(dg[2]?.mcq || [], 'dgv'), ...tag(s.vietnamese || [], 'dgsv')] },
+    { id: 'english',    group: 'Phần 1: Sử dụng Ngôn ngữ', icon: '🇬🇧', name: 'Tiếng Anh', color: '#CE82FF', qs: [...tag((window.ENGLISH_VOCAB_BANK || []).flatMap(u => u.mcq || []), 'dge1'), ...tag(m.english?.mcq || [], 'dge2')] },
+    { id: 'math',       group: 'Phần 2: Toán học',         icon: '📐', name: 'Toán học',  color: '#1CB0F6', qs: [...tag(dg[0]?.mcq || [], 'dgm0'), ...tag((window.MATH_THEORY_BANK || []).flatMap(c => c.mcq || []), 'dgm1'), ...tag(m.math?.mcq || [], 'dgm2')] },
+    { id: 'logic',      group: 'Phần 3: Tư duy Khoa học',  icon: '🧩', name: 'Logic & Số liệu', color: '#6366F1', qs: [...tag(dg[1]?.mcq || [], 'dgl1'), ...tag(dg[1]?.tf || [], 'dgltf')] },
+    { id: 'physics',    group: 'Phần 3: Tư duy Khoa học',  icon: '⚡', name: 'Vật lí',    color: '#FF9600', qs: [...tag((window.PHYSICS_THEORY_BANK || []).flatMap(c => c.mcq || []), 'dgp1'), ...tag(m.physics?.mcq || [], 'dgp2')] },
+    { id: 'chemistry',  group: 'Phần 3: Tư duy Khoa học',  icon: '🧪', name: 'Hóa học',   color: '#58CC02', qs: [...tag((window.CHEM_THEORY_BANK || []).flatMap(c => c.mcq || []), 'dgc1'), ...tag(m.chemistry?.mcq || [], 'dgc2')] },
+    { id: 'biology',    group: 'Phần 3: Tư duy Khoa học',  icon: '🧬', name: 'Sinh học',  color: '#10B981', qs: tag(s.biology || [], 'dgb') },
+    { id: 'history',    group: 'Phần 3: Tư duy Khoa học',  icon: '🏛️', name: 'Lịch sử',   color: '#D97706', qs: tag(s.history || [], 'dgh') },
+    { id: 'geography',  group: 'Phần 3: Tư duy Khoa học',  icon: '🌍', name: 'Địa lí',    color: '#0EA5E9', qs: tag(s.geography || [], 'dgg') },
+    { id: 'civics',     group: 'Phần 3: Tư duy Khoa học',  icon: '⚖️', name: 'Kinh tế & Pháp luật', color: '#8B5CF6', qs: tag(s.civics || [], 'dgk') }
+  ];
+}
+
+function renderDgnlHub() {
+  const wrap = document.getElementById('dgnlHubWrap');
+  if (!wrap) return;
+  const pools = getDgnlSubjectPools();
+  const totalQs = pools.reduce((a, p) => a + p.qs.length, 0);
+
+  const tabsHtml = `
+    <div class="hub-main-tabs" style="margin-bottom:16px;">
+      <button class="hub-main-btn ${dgnlSubTab === 'overview' ? 'active' : ''}" onclick="setDgnlSubTab('overview')">🎯 Tất cả phân môn (${pools.length})</button>
+      ${pools.map(p => `<button class="hub-main-btn ${dgnlSubTab === p.id ? 'active' : ''}" onclick="setDgnlSubTab('${p.id}')">${p.icon} ${p.name} (${p.qs.length})</button>`).join('')}
+    </div>`;
+
+  let bodyHtml = '';
+  if (dgnlSubTab === 'overview') {
+    const groups = [...new Set(pools.map(p => p.group))];
+    bodyHtml = groups.map(g => `
+      <div style="margin-bottom:20px;">
+        <h3 style="font-size:17px;font-weight:900;color:var(--text-strong);margin-bottom:10px;">${g}</h3>
+        <div class="exam-grid-3">
+          ${pools.filter(p => p.group === g).map(p => `
+            <div class="exam-card" style="border-left:5px solid ${p.color};">
+              <div class="exam-card-head">
+                <div class="exam-card-tags">
+                  <span class="tag tag-purple">${p.icon} ${p.name}</span>
+                  <span class="tag tag-green">${p.qs.length} câu</span>
+                </div>
+              </div>
+              <div class="exam-card-title">Luyện chuyên sâu ${p.name} chuẩn ĐGNL</div>
+              <div class="exam-card-meta">Chia bài nhỏ 20 câu kiểu Duolingo hoặc luyện đề bấm giờ 25 phút.</div>
+              <div class="exam-card-actions">
+                <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="setDgnlSubTab('${p.id}')">Mở các bài (${Math.max(1, Math.ceil(p.qs.length / 20))})</button>
+                <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',0,20,'exam')">⏱️ 20 câu</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  } else {
+    const p = pools.find(x => x.id === dgnlSubTab) || pools[0];
+    const chunkSize = 20;
+    const totalChunks = Math.max(1, Math.ceil(p.qs.length / chunkSize));
+    const cards = [];
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * chunkSize;
+      const end = Math.min(p.qs.length, start + chunkSize);
+      const cnt = end - start;
+      if (cnt <= 0) continue;
+      cards.push(`
+        <div class="exam-card">
+          <div class="exam-card-tags">
+            <span class="tag tag-blue">${p.icon} ${p.name}</span>
+            <span class="tag tag-green">${cnt} câu</span>
+          </div>
+          <div class="exam-card-title">${p.name} ĐGNL — Bài ${i + 1} (Câu ${start + 1}–${end})</div>
+          <div class="exam-card-meta">Có đáp án &amp; giải thích chi tiết từng câu, tự lưu câu sai vào Kho Câu Sai.</div>
+          <div class="exam-card-actions">
+            <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="startDgnlSubjectDrill('${p.id}',${start},${end},'duo')">🦉 Học Duolingo</button>
+            <button class="duo-btn duo-btn-ghost duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',${start},${end},'exam')">⏱️ Bấm giờ</button>
+          </div>
+        </div>`);
+    }
+    bodyHtml = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <h3 style="font-size:19px;font-weight:900;">${p.icon} ${p.name} (${p.qs.length} câu • ${cards.length} bài)</h3>
+        <button class="duo-btn duo-btn-blue duo-btn-sm" onclick="startDgnlSubjectDrill('${p.id}',-1,30,'exam')">🎲 Bốc ngẫu nhiên 30 câu</button>
+      </div>
+      <div class="exam-grid-3">${cards.join('')}</div>`;
+  }
+
+  wrap.innerHTML = `
+    <div class="hub-banner" style="background:linear-gradient(135deg,#4F46E5,#9333EA);margin-bottom:18px;">
+      <div>
+        <div class="hub-kicker">Khu riêng biệt • Chuẩn ĐHQG TP.HCM (V-ACT) &amp; ĐHQG Hà Nội (HSA)</div>
+        <h1 class="hub-title">🧠 Đánh Giá Năng Lực (${totalQs.toLocaleString('vi-VN')} câu)</h1>
+        <p class="hub-desc">Chia rõ 10 phân môn: Tiếng Việt • Tiếng Anh • Toán học • Logic • Lý • Hóa • Sinh • Sử • Địa • Kinh tế &amp; Pháp luật.</p>
+      </div>
+      <div class="hub-banner-right">
+        <button class="duo-btn duo-btn-white duo-btn-sm" onclick="startDgnlFullVactExam(40,40)">⚡ Thi nhanh 40 câu (40p)</button>
+        <button class="duo-btn duo-btn-gold duo-btn-sm" onclick="startDgnlFullVactExam(120,120)">🏆 Đề chuẩn V-ACT 120 câu (120p)</button>
+      </div>
+    </div>
+    ${tabsHtml}
+    ${bodyHtml}`;
+}
+
+function setDgnlSubTab(t) { dgnlSubTab = t; DuoSound.pop(); renderDgnlHub(); }
+window.setDgnlSubTab = setDgnlSubTab;
+
+function startDgnlSubjectDrill(subId, start, end, mode) {
+  const p = getDgnlSubjectPools().find(x => x.id === subId);
+  if (!p || !p.qs.length) { showToast('Phân môn này đang cập nhật dữ liệu!'); return; }
+  const qs = start < 0 ? pickRandom(p.qs, Math.min(end, p.qs.length)) : p.qs.slice(start, end);
+  if (mode === 'duo') {
+    if (DuoState.get().hearts <= 0) { openHeartsModal(); return; }
+    startDuoLesson({
+      nodeId: `dgnl_${subId}_${start}`,
+      title: `ĐGNL ${p.name} (${qs.length} câu)`,
+      kicker: `🧠 ĐÁNH GIÁ NĂNG LỰC • ${p.name.toUpperCase()}`,
+      baseXp: 35,
+      isHeartPractice: false,
+      subjectName: `ĐGNL ${p.name}`,
+      questions: qs
+    });
+  } else {
+    launchInteractiveQuiz({
+      id: `dgnl-${subId}-${start < 0 ? 'rand' : start}`,
+      title: `ĐGNL ${p.name} (${qs.length} câu)`,
+      type: 'dgnl-mock', timeLimit: Math.max(15, qs.length),
+      questions: qs, subject: `ĐGNL • ${p.name}`
+    });
+  }
+}
+window.startDgnlSubjectDrill = startDgnlSubjectDrill;
+
+function startDgnlFullVactExam(totalCount = 120, minutes = 120) {
+  const pools = getDgnlSubjectPools();
+  const byId = id => (pools.find(p => p.id === id)?.qs || []).filter(q => q.qType === 'mcq');
+  const perPart = Math.floor(totalCount / 4);
+  const sciPool = [...byId('logic'), ...byId('physics'), ...byId('chemistry'), ...byId('biology'), ...byId('history'), ...byId('geography'), ...byId('civics')];
+  const qs = [
+    ...pickRandom(byId('vietnamese'), perPart).map(q => ({ ...q, partLabel: 'Phần 1: Tiếng Việt' })),
+    ...pickRandom(byId('english'), perPart).map(q => ({ ...q, partLabel: 'Phần 1: Tiếng Anh' })),
+    ...pickRandom(byId('math'), perPart).map(q => ({ ...q, partLabel: 'Phần 2: Toán học' })),
+    ...pickRandom(sciPool, perPart).map(q => ({ ...q, partLabel: 'Phần 3: Tư duy Khoa học' }))
+  ];
+  if (!qs.length) { showToast('Chưa đủ dữ liệu tạo đề ĐGNL!'); return; }
+  launchInteractiveQuiz({
+    id: `dgnl-vact-${totalCount}`,
+    title: `Đề Thi Thử ĐGNL Chuẩn V-ACT (${qs.length} câu • ${minutes} phút)`,
+    type: 'dgnl-mock', timeLimit: minutes,
+    questions: qs, subject: 'Đánh giá năng lực'
+  });
+}
+window.startDgnlFullVactExam = startDgnlFullVactExam;
 
 function openChemLessonExam(lesId, examId) {
   const les = CHEM_LESSONS.find(l => l.id === lesId);

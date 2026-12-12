@@ -49,7 +49,7 @@ window.MATH_FORMULAS = [
       { name: 'Số trung bình cộng', latex: "\\bar{x} = \\frac{n_1c_1 + n_2c_2 + \\dots + n_kc_k}{n} \\quad \\left(c_i = \\frac{u_i + u_{i+1}}{2}\\right)" },
       { name: 'Khoảng biến thiên', latex: "R = u_{k+1} - u_1" },
       { name: 'Tứ phân vị & Khoảng tứ phân vị', latex: "Q_r = u_m + \\frac{\\frac{rn}{4} - C}{n_m}(u_{m+1}-u_m) \\; (r=1,2,3), \\quad \\Delta_Q = Q_3 - Q_1" },
-      { name: 'Phương sai & Độ lệch chuẩn', latex: "s^2 = \\frac{1}{n}\\sum_{i=1}^k n_i(c_i - \\bar{x})^2 = \\frac{1}{n}\\sum_{i=1}^k n_i c_i^2 - \\bar{x}^2, \\quad s = \\sqrt{s^2}" },
+      { name: 'Phương sai & Độ lệch chuẩn', latex: "s^2 = \\frac{n_1(\\Delta x_1)^2 + \\dots + n_k(\\Delta x_k)^2}{n} \\; (\\Delta x_i = c_i - \\bar{x}), \\quad s = \\sqrt{s^2}" },
       { name: '[Mở rộng] Mốt & Giá trị ngoại lệ', latex: "M_o = u_m + \\frac{n_m - n_{m-1}}{(n_m-n_{m-1})+(n_m-n_{m+1})}(u_{m+1}-u_m); \\quad x \\text{ ngoại lệ nếu } x > Q_3 + 1{,}5\\Delta_Q \\text{ hoặc } x < Q_1 - 1{,}5\\Delta_Q" }
     ]
   },
