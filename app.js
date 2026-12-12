@@ -1550,6 +1550,27 @@ function renderDgnlHub() {
   if (!wrap) return;
   const pools = getDgnlSubjectPools();
   const totalQs = pools.reduce((a, p) => a + p.qs.length, 0);
+  const officialExams = window.DGNL_EXAMS_INDEX || [];
+
+  const officialHtml = officialExams.length ? `
+    <div style="margin-bottom:20px;">
+      <h3 style="font-size:17px;font-weight:900;color:var(--text-strong);margin-bottom:10px;">📄 Đề Minh Họa &amp; Tham Khảo Chính Thức ĐGNL (${officialExams.length} đề PDF nguyên bản)</h3>
+      <div class="exam-grid-3">
+        ${officialExams.map(ex => `
+          <div class="exam-card" style="border-color:#6366F1;">
+            <div class="exam-card-tags">
+              <span class="tag tag-purple">${ex.et}</span>
+              <span class="tag tag-blue">${ex.sub}</span>
+              <span class="tag tag-green">${ex.n} câu • ${ex.tl}p</span>
+            </div>
+            <div class="exam-card-title">${ex.t}</div>
+            <div class="exam-card-meta">Đề gốc công khai cắt nét Page-Atlas • Chấm điểm tự động kèm đáp án chuẩn.</div>
+            <div class="exam-card-actions">
+              <button class="duo-btn duo-btn-green duo-btn-sm" style="flex:1;" onclick="openInteractiveExam('dgnl','${ex.id}')">Làm đề chính thức (${ex.tl}p)</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>` : '';
 
   const tabsHtml = `
     <div class="hub-main-tabs" style="margin-bottom:16px;">
@@ -1560,7 +1581,7 @@ function renderDgnlHub() {
   let bodyHtml = '';
   if (dgnlSubTab === 'overview') {
     const groups = [...new Set(pools.map(p => p.group))];
-    bodyHtml = groups.map(g => `
+    bodyHtml = officialHtml + groups.map(g => `
       <div style="margin-bottom:20px;">
         <h3 style="font-size:17px;font-weight:900;color:var(--text-strong);margin-bottom:10px;">${g}</h3>
         <div class="exam-grid-3">
